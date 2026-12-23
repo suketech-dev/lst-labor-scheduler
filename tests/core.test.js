@@ -62,4 +62,16 @@ ctx.onWfmInput('driver');
 assert.strictEqual(vm.runInContext('state.wfm.targetC', ctx), 64.0, 'Live Target C. auto-calc');
 assert.strictEqual(vm.runInContext('state.dailyForecast[2].adt', ctx), 415, 'Two-way sync to Tab 3');
 
-console.log('PASS: tests/core.test.js (v1.0.0) all assertions passed');
+// Phase 2 (v1.5.0) Labor Rule Guardrails assertions
+vm.runInContext(`
+  state.weeklyRoster['emp-1'] = ['CLOSE', 'OPEN', 'OPEN', 'OPEN', 'OPEN', 'OPEN', 'OPEN']; // CLOSE->OPEN + 0 OFF
+  state.weeklyUnavailable['emp-1'] = [false, false, true, false, false, false, false];      // Leave clash on Wed
+`, ctx);
+const g = ctx.evaluateWeeklyGuardrails();
+assert.ok(g.restIssues.some(r => r.empId === 'emp-1' && r.fromDay === 0 && r.toDay === 1), 'Should detect CLOSE->OPEN rest issue');
+assert.ok(g.noOffIssues.some(n => n.empId === 'emp-1'), 'Should detect 0 OFF weekly day-off issue');
+assert.ok(g.unavailClashes.some(c => c.empId === 'emp-1' && c.dayIdx === 2), 'Should detect unavailable/leave clash');
+ctx.autoFixUnavailableClashes();
+assert.strictEqual(vm.runInContext("state.weeklyRoster['emp-1'][2]", ctx), 'OFF', 'Auto-fix should set leave clash day to OFF');
+
+console.log('PASS: tests/core.test.js (v1.5.0) all assertions passed');

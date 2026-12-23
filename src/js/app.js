@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.4.0 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.5.0 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -232,7 +232,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.4.0 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v1.5.0 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -545,9 +545,12 @@
 
       const validTypes = ['OPEN', 'MID', 'CLOSE', 'PART', 'OFF'];
       const weeklyRoster = {};
+      const weeklyUnavailable = {};
       employees.forEach(e => {
         const arr = (parsed.weeklyRoster && Array.isArray(parsed.weeklyRoster[e.id])) ? parsed.weeklyRoster[e.id] : [];
         weeklyRoster[e.id] = Array.from({ length: 7 }, (_, i) => validTypes.includes(arr[i]) ? arr[i] : 'OFF');
+        const uArr = (parsed.weeklyUnavailable && Array.isArray(parsed.weeklyUnavailable[e.id])) ? parsed.weeklyUnavailable[e.id] : [];
+        weeklyUnavailable[e.id] = Array.from({ length: 7 }, (_, i) => Boolean(uArr[i]));
       });
 
       const dailyForecast = Array.isArray(parsed.dailyForecast) && parsed.dailyForecast.length === 7
@@ -564,7 +567,7 @@
       return {
         config: cfg,
         wfm: Object.assign({}, DEFAULT_STATE.wfm, parsed.wfm || {}),
-        shifts, employees, weeklyRoster, dailyForecast,
+        shifts, employees, weeklyRoster, weeklyUnavailable, dailyForecast,
         scenarios: (parsed.scenarios && typeof parsed.scenarios === 'object') ? parsed.scenarios : {}
       };
     }
@@ -1429,7 +1432,7 @@
 
     
     // =========================================================================
-    // PHASE 1 (v1.4.0): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
+    // PHASE 1 (v1.5.0): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
     // =========================================================================
     let weeklyRoleFilter = 'ALL';
     let weeklyClipboardShift = null;
@@ -1515,7 +1518,7 @@
       if (Math.abs(dx) > 55) setMobileWeeklyDay(mobileWeeklyDayIdx + (dx < 0 ? 1 : -1));
     }
 
-    function renderWeeklyMobile(dayStats) {
+    function renderWeeklyMobile(dayStats, guardrails) {
       const container = document.getElementById('weekly-mobile-view');
       if (!container) return;
 
@@ -1615,12 +1618,16 @@
         const v = plan[mobileWeeklyDayIdx] || 'OFF';
         const hrs = plan.reduce((s, c) => s + getShiftHrsByType(c), 0);
         const over = hrs > emp.maxWeeklyHrs;
+        const cf = guardrails && guardrails.cellFlags ? guardrails.cellFlags[`${emp.id}:${mobileWeeklyDayIdx}`] : null;
+        const warnTag = cf && cf.unavail ? '<span class="px-2 py-0.5 rounded-full bg-[#fce9ec] text-[#9f1239] text-[10px] font-bold">ชนวันลา</span>'
+          : (cf && cf.rest ? '<span class="px-2 py-0.5 rounded-full bg-[#fdf3dc] text-[#92400e] text-[10px] font-bold">CLOSE→OPEN</span>' : '');
         return `
-          <div class="rounded-2xl bg-white border border-[#e3e6da] p-3 flex items-center justify-between gap-2.5 ${v === 'OFF' ? 'opacity-75' : ''}">
+          <div class="rounded-2xl bg-white border ${cf && cf.unavail ? 'border-[#9f1239]' : (cf && cf.rest ? 'border-[#d97706]' : 'border-[#e3e6da]')} p-3 flex items-center justify-between gap-2.5 ${v === 'OFF' ? 'opacity-75' : ''}">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-sm font-bold text-[#222422] truncate">${escapeHtml(emp.name)}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
+                ${warnTag}
               </div>
               <div class="text-xs mt-0.5 tabular-nums ${over ? 'text-[#9f1239] font-bold' : 'text-[#5d6359]'}">สัปดาห์นี้ ${hrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')}${over ? ' (OT)' : ''}</div>
             </div>
@@ -1650,6 +1657,148 @@
       `;
     }
 
+    
+    // =========================================================================
+    // PHASE 2 (v1.5.0): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
+    // =========================================================================
+    function getEmpUnavailable(empId) {
+      if (!state.weeklyUnavailable || typeof state.weeklyUnavailable !== 'object') state.weeklyUnavailable = {};
+      if (!Array.isArray(state.weeklyUnavailable[empId]) || state.weeklyUnavailable[empId].length !== 7) {
+        state.weeklyUnavailable[empId] = [false, false, false, false, false, false, false];
+      }
+      return state.weeklyUnavailable[empId];
+    }
+
+    function toggleWeeklyUnavailable(empId, dayIdx) {
+      pushUndoSnapshot();
+      const arr = getEmpUnavailable(empId);
+      arr[dayIdx] = !arr[dayIdx];
+      saveState();
+      renderWeekly();
+      showToast(arr[dayIdx] ? `ทำเครื่องหมายลา/ไม่สะดวก (${dayName(dayIdx)})` : `ยกเลิกวันลา/ไม่สะดวก (${dayName(dayIdx)})`, 'ย้อนกลับ', undo);
+    }
+
+    function autoFixUnavailableClashes() {
+      const g = evaluateWeeklyGuardrails();
+      if (!g.unavailClashes.length) return;
+      pushUndoSnapshot();
+      g.unavailClashes.forEach(c => {
+        if (state.weeklyRoster[c.empId]) state.weeklyRoster[c.empId][c.dayIdx] = 'OFF';
+      });
+      saveState();
+      renderWeekly();
+      renderForecast();
+      updateNavBadges(evaluateSchedule());
+      showToast(`เปลี่ยนกะที่ชนวันลาเป็น OFF แล้ว ${g.unavailClashes.length} ช่อง`, 'ย้อนกลับ', undo);
+    }
+
+    function evaluateWeeklyGuardrails() {
+      const restIssues = [];
+      const noOffIssues = [];
+      const unavailClashes = [];
+      const cellFlags = {}; // key: `${empId}:${dayIdx}` -> { rest: bool, unavail: bool }
+
+      const markCell = (empId, dayIdx, kind) => {
+        const k = `${empId}:${dayIdx}`;
+        if (!cellFlags[k]) cellFlags[k] = { rest: false, unavail: false };
+        cellFlags[k][kind] = true;
+      };
+
+      state.employees.forEach(emp => {
+        const plan = state.weeklyRoster[emp.id] || ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'];
+        const unavail = getEmpUnavailable(emp.id);
+
+        // 1. Weekly Day-Off Check (0 OFF in 7 days)
+        const offDays = plan.filter(v => v === 'OFF').length;
+        if (offDays === 0) {
+          noOffIssues.push({ empId: emp.id, name: emp.name, role: emp.role });
+        }
+
+        for (let d = 0; d < 7; d++) {
+          const cur = plan[d] || 'OFF';
+          // 2. Rest Period Check: CLOSE on day d followed by OPEN on day d+1
+          if (d < 6 && cur === 'CLOSE' && plan[d + 1] === 'OPEN') {
+            restIssues.push({ empId: emp.id, name: emp.name, fromDay: d, toDay: d + 1 });
+            markCell(emp.id, d + 1, 'rest');
+          }
+          // 3. Availability / Leave Clash: working shift on unavailable day
+          if (unavail[d] && cur !== 'OFF') {
+            unavailClashes.push({ empId: emp.id, name: emp.name, dayIdx: d, shift: cur });
+            markCell(emp.id, d, 'unavail');
+          }
+        }
+      });
+
+      return {
+        restIssues,
+        noOffIssues,
+        unavailClashes,
+        cellFlags,
+        totalIssues: restIssues.length + noOffIssues.length + unavailClashes.length
+      };
+    }
+
+    function renderWeeklyGuardrailsAndAvailability(guardrails) {
+      // 1. Guardrails Banner
+      const banner = document.getElementById('weekly-guardrails-banner');
+      if (banner) {
+        if (guardrails.totalIssues === 0) {
+          banner.className = 'rounded-2xl border border-[#b8e8cf] bg-[#e3f6ec] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#065f46] flex flex-wrap items-center justify-between gap-2';
+          banner.innerHTML = `
+            <span class="flex items-center gap-2">${icon('checkSm', 'inline-flex text-[#065f46]')} ผ่านกติกาแรงงานรายสัปดาห์ครบ (Rest Period, วันหยุดประจำสัปดาห์, วันลา/ไม่สะดวก)</span>
+          `;
+        } else {
+          const items = [];
+          guardrails.unavailClashes.forEach(c => items.push(`<li class="text-[#9f1239]"><strong>ชนวันลา/ไม่สะดวก:</strong> ${escapeHtml(c.name)} วัน${dayName(c.dayIdx)} (จัด ${c.shift})</li>`));
+          guardrails.restIssues.forEach(r => items.push(`<li class="text-[#92400e]"><strong>พักระหว่างกะน้อย (CLOSE → OPEN):</strong> ${escapeHtml(r.name)} คืนวัน${dayName(r.fromDay)} ต่อเช้าวัน${dayName(r.toDay)}</li>`));
+          guardrails.noOffIssues.forEach(n => items.push(`<li class="text-[#92400e]"><strong>ไม่มีวันหยุดประจำสัปดาห์ (0 OFF):</strong> ${escapeHtml(n.name)} ทำงานครบ 7 วัน</li>`));
+          banner.className = 'rounded-2xl border border-[#f4d898] bg-[#fdf3dc] px-4 py-3 text-xs sm:text-sm space-y-2';
+          banner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-[#92400e] flex items-center gap-1.5">${icon('alert', 'inline-flex text-[#92400e]')} พบข้อควรระวังกติกาแรงงาน ${guardrails.totalIssues} รายการ</div>
+              ${guardrails.unavailClashes.length ? `<button type="button" onclick="autoFixUnavailableClashes()" class="px-3.5 min-h-[38px] rounded-full bg-[#9f1239] hover:bg-[#881337] text-white text-xs font-bold">แก้ชนวันลาเป็น OFF (${guardrails.unavailClashes.length})</button>` : ''}
+            </div>
+            <ul class="list-disc pl-5 space-y-0.5 text-xs">${items.join('')}</ul>
+          `;
+        }
+      }
+
+      // 2. Staff Availability Grid
+      const grid = document.getElementById('weekly-availability-grid');
+      const badge = document.getElementById('weekly-unavail-count');
+      let totalMarked = 0;
+      state.employees.forEach(e => { totalMarked += getEmpUnavailable(e.id).filter(Boolean).length; });
+      if (badge) {
+        badge.textContent = `${totalMarked} วันที่ระบุลา`;
+        badge.className = totalMarked > 0
+          ? 'px-2.5 py-0.5 rounded-full bg-[#fce9ec] text-[#9f1239] text-xs font-bold'
+          : 'px-2.5 py-0.5 rounded-full bg-[#f2f3ec] text-[#5d6359] text-xs font-bold';
+      }
+      if (grid) {
+        grid.innerHTML = state.employees.map(emp => {
+          const unavail = getEmpUnavailable(emp.id);
+          const plan = state.weeklyRoster[emp.id] || [];
+          const pills = WEEK_DAYS.map((_, dIdx) => {
+            const isU = Boolean(unavail[dIdx]);
+            const clash = isU && (plan[dIdx] && plan[dIdx] !== 'OFF');
+            const cls = clash
+              ? 'bg-[#9f1239] text-white border-[#9f1239]'
+              : (isU ? 'bg-[#fce9ec] text-[#9f1239] border-[#f5c2c9]' : 'bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#4e534a] border-[#e0e3d7]');
+            return `<button type="button" onclick="toggleWeeklyUnavailable('${escapeHtml(emp.id)}',${dIdx})" aria-pressed="${isU}" title="${isU ? 'ลา/ไม่สะดวก (กดเพื่อยกเลิก)' : 'กดเพื่อระบุวันลา/ไม่สะดวก'}" class="min-h-[40px] rounded-xl border text-xs font-bold transition ${cls}">${dayName(dIdx)}${isU ? ' ×' : ''}</button>`;
+          }).join('');
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#eceee4] last:border-b-0 last:pb-0">
+              <div class="flex items-center gap-2 min-w-[160px]">
+                <span class="text-xs sm:text-sm font-bold text-[#222422] truncate">${escapeHtml(emp.name)}</span>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 flex-1 max-w-lg">${pills}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     function updateWeeklyCell(empId, dayIdx, val) {
       if (!state.weeklyRoster[empId]) state.weeklyRoster[empId] = ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'];
       state.weeklyRoster[empId][dayIdx] = val; saveState(); renderWeekly(); renderForecast(); updateNavBadges(evaluateSchedule());
@@ -1658,6 +1807,7 @@
     function renderWeekly() {
       const tbl = document.getElementById('weekly-table');
       const dayStats = WEEK_DAYS.map((_, dIdx) => evaluateWeeklyDay(dIdx));
+      const guardrails = evaluateWeeklyGuardrails();
       let totalPaid = 0, overCount = 0;
 
       let visRow = 0;
@@ -1675,7 +1825,10 @@
             : (v === 'CLOSE' ? 'bg-[#3730a3] text-white border-[#3730a3]'
             : (v === 'PART' ? 'bg-teal-50 text-teal-900 border-teal-400 border-dashed'
             : 'bg-zinc-100 text-zinc-600 border-zinc-300')));
-          return `<td class="p-1.5 border-b border-[#e3e6da]"><select data-wrow="${vRow}" data-wcol="${dIdx}" data-empid="${escapeHtml(emp.id)}" aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}" onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}">
+          const cf = guardrails.cellFlags[`${emp.id}:${dIdx}`];
+          const warnRing = cf && cf.unavail ? ' ring-2 ring-[#9f1239] ring-offset-1' : (cf && cf.rest ? ' ring-2 ring-[#d97706] ring-offset-1' : '');
+          const warnTitle = cf && cf.unavail ? ' title="ชนวันลา/ไม่สะดวก"' : (cf && cf.rest ? ' title="พักระหว่างกะน้อย (CLOSE → OPEN)"' : '');
+          return `<td class="p-1.5 border-b border-[#e3e6da]"><select data-wrow="${vRow}" data-wcol="${dIdx}" data-empid="${escapeHtml(emp.id)}" aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}"${warnTitle} onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}${warnRing}">
             <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
             <option value="MID" ${v === 'MID' ? 'selected' : ''}>${t('optMid') || 'MID (8h)'}</option>
             <option value="CLOSE" ${v === 'CLOSE' ? 'selected' : ''}>${t('optClose')}</option>
@@ -1696,7 +1849,7 @@
             ${cells}
             <td class="p-2 border-b border-[#e3e6da] text-center">
               <div class="tabular-nums font-bold ${over ? 'text-amber-800' : 'text-zinc-900'} flex items-center justify-center gap-1">${hrs} ${t('hrUnit')}${over ? icon('alert', 'inline-flex text-amber-700') : ''}</div>
-              <div class="mt-1 h-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-amber-500' : 'bg-zinc-900'}" style="width:${barPct}%"></div></div>
+              <div class="mt-1 h-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-amber-500' : 'bg-zinc-900'}" style="width:${barPct}%"></div></div>${plan.every(v => v !== 'OFF') ? '<div class="mt-1 text-[10px] font-bold text-[#92400e]">0 วันหยุด</div>' : ''}
             </td>
             <td class="p-1.5 border-b border-[#e3e6da] text-center no-print"><button type="button" onclick="removeEmployee(${idx})" aria-label="${t('delBtn')} ${escapeHtml(emp.name)}" class="px-3.5 py-2 min-h-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#222422] font-bold text-xs">${t('delBtn')}</button></td>
           </tr>
@@ -1732,7 +1885,8 @@
       const weeklyTarget = state.dailyForecast.reduce((s, d) => s + (d.targetC || 0), 0);
       const vtiPct = weeklyTarget > 0 ? ((totalPaid - weeklyTarget) / weeklyTarget) * 100 : 0;
       const khFailDays = dayStats.filter(ds => !ds.hasOpenKh || !ds.hasCloseKh).length;
-      renderWeeklyMobile(dayStats);
+      renderWeeklyMobile(dayStats, guardrails);
+      renderWeeklyGuardrailsAndAvailability(guardrails);
       document.getElementById('weekly-kpi-grid').innerHTML = `
         <div class="card kpi-card p-4 border-t-2 border-t-indigo-500"><div class="text-xs font-bold text-indigo-700">${t('wKpiTarget')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${weeklyTarget.toFixed(1)} ${t('hrUnit')}</div></div>
         <div class="card kpi-card p-4 border-t-2 border-t-sky-500"><div class="text-xs font-bold text-sky-700">${t('wKpiPaid')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${totalPaid.toFixed(1)} ${t('hrUnit')}</div></div>

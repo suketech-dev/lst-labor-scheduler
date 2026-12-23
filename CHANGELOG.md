@@ -7,6 +7,14 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [1.5.0] - 2026-12-24
+### Added (Phase 2 — Labor Rule Guardrails & Staff Availability)
+- **Rest Period Guardrail**: Detects tight `CLOSE → OPEN` consecutive-day turnarounds and highlights the offending cell in both Laptop Matrix and Mobile Daily Cards.
+- **Weekly Day-Off Guardrail**: Flags employees with **0 `OFF` days** across Mon–Sun with a `0 วันหยุด` badge and alert list item.
+- **Staff Availability / Leave Setup (`weeklyUnavailable`)**: Added collapsible 7-day unavailability toggles per employee, real-time clash detection, and 1-click **Auto-fix (`แก้ชนวันลาเป็น OFF`)** with Undo support.
+- Added unit tests in `tests/core.test.js` covering all 3 guardrails and auto-fix.
+- Bumped Service Worker cache to `lst-scheduler-v1-5-0`.
+
 ## [1.4.0] - 2026-12-24
 ### Added (Phase 1 — Adaptive Dual-Viewport & Sync Conflict UX)
 - **Mobile Weekly Adaptive View (`< 768px`)**: Replaced horizontal-scroll table with thumb-friendly **Daily Card View** (7-day pill strip, touch swipe left/right, headcount & keyholder status) and **"My Shift" View** (personal 7-day schedule with saved employee selector).

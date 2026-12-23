@@ -1,3 +1,12 @@
+## [1.2.5] - 2026-12-24
+### Changed
+- **Laptop proportions**: Converted Step 2 Shift Editor list into a balanced 2-column grid on `xl:` (`grid-cols-1 xl:grid-cols-2 gap-3 items-start`) to cut vertical scroll in half on 1280px–1440px laptops.
+- Aligned footer width flush with `app-shell` (`w-full px-3 sm:px-5`).
+- Unified Weekly & Forecast headers to Sage-Ivory (`#fafbf7` / `#e7e9df`) and removed leftover `rounded-md` overrides on `.easy-input`.
+- Compacted summary banner and Step 1 input grid spacing for better above-the-fold density on laptops.
+- Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
+- Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
+
 ## [1.2.4] - 2026-12-24
 ### Fixed
 - Restored modular `index.html` (was 0 bytes in v1.2.3 zip package, causing blank white screen on Vercel).

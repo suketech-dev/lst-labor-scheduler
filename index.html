@@ -137,7 +137,7 @@
     <main id="view-daily" role="tabpanel" aria-labelledby="tab-btn-daily" class="space-y-4">
 
       <!-- Friendly Plain-Language Status Summary -->
-      <section id="easy-summary-box" class="rounded-2xl border border-[#e3e6da] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section id="easy-summary-box" class="rounded-2xl border border-[#e3e6da] bg-white px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div id="txt-summary-label" class="text-xs font-bold uppercase tracking-wide text-[#5d6359]">สรุปเข้าใจง่ายของวันนี้</div>
           <p id="easy-summary-text" class="text-base sm:text-lg font-bold text-[#222422] mt-1">กำลังคำนวณตารางกะงาน...</p>
@@ -169,20 +169,20 @@
           <div id="wfm-forecast-day-pills" role="group" aria-label="เลือกวันเพื่อดึงยอดอัตโนมัติ" class="grid grid-cols-7 gap-1.5 flex-1"></div>
         </div>
 
-        <div class="p-3.5 sm:p-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3 sm:p-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <label class="block">
             <span id="txt-lbl-adt" class="text-sm font-bold text-zinc-800">จำนวนลูกค้า (บิล/วัน)</span>
-            <input id="wfm-adt" type="number" min="0" step="1" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 rounded-md font-medium tabular-nums" />
+            <input id="wfm-adt" type="number" min="0" step="1" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 font-medium tabular-nums" />
             <span id="txt-hint-adt" class="block text-xs text-zinc-500 mt-1">คาดว่าวันนี้จะมีกี่บิล (ADT)</span>
           </label>
           <label class="block">
             <span id="txt-lbl-ipts" class="text-sm font-bold text-zinc-800">จำนวนของต่อ 1 บิล</span>
-            <input id="wfm-ipts" type="number" min="0" step="0.01" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 rounded-md font-medium tabular-nums" />
+            <input id="wfm-ipts" type="number" min="0" step="0.01" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 font-medium tabular-nums" />
             <span id="txt-hint-ipts" class="block text-xs text-zinc-500 mt-1">ปกติลูกค้าซื้อกี่ชิ้น/บิล (IPTs)</span>
           </label>
           <label class="block">
             <span id="txt-lbl-iplh" class="text-sm font-bold text-zinc-800">ความเร็วเป้าหมาย (ชิ้น/ชม.)</span>
-            <input id="wfm-iplh" type="number" min="0.1" step="0.1" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 rounded-md font-medium tabular-nums" />
+            <input id="wfm-iplh" type="number" min="0.1" step="0.1" oninput="onWfmInput('driver')" class="easy-input mt-1.5 w-full px-3.5 font-medium tabular-nums" />
             <span id="txt-hint-iplh" class="block text-xs text-zinc-500 mt-1">ค่ามาตรฐานเป้าหมาย (IPLH)</span>
           </label>
           <label class="block">
@@ -214,7 +214,7 @@
             </button>
           </div>
         </div>
-        <div id="shift-editor-list" class="p-3 sm:p-4 space-y-2.5 bg-[#f5f6f0]/60"></div>
+        <div id="shift-editor-list" class="p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-2 gap-3 items-start bg-[#f5f6f0]/60"></div>
       </section>
 
       <!-- STEP 3: Easy Visual Timeline -->
@@ -227,7 +227,7 @@
               <p id="txt-step3-desc" class="hidden sm:block text-xs text-[#5d6359]">ดูทุก 30 นาที กรอบแดง = คนไม่พอ</p>
             </div>
           </div>
-          <div class="flex flex-wrap gap-3 text-xs sm:text-sm font-semibold text-zinc-700">
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs sm:text-sm font-semibold text-[#4e534a]">
             <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-[#222422]"></span> <span id="txt-leg-floor">ยืนหน้าร้าน</span></span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-400"></span> <span id="txt-leg-nc">งานหลังร้าน</span></span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-teal-50 border border-dashed border-teal-500"></span> <span id="txt-leg-brk">พักทานข้าว</span></span>
@@ -251,7 +251,7 @@
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="weekly-kpi-grid"></section>
 
       <section class="card overflow-hidden">
-        <div class="px-5 py-4 bg-teal-50/60 border-b border-teal-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#fafbf7] border-b border-[#e7e9df] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="txt-weekly-title" class="text-base sm:text-lg font-bold text-zinc-900">ตารางกะงานทั้งสัปดาห์ (จันทร์–อาทิตย์)</h2>
             <p id="txt-weekly-desc" class="text-xs sm:text-sm text-zinc-600">เลือกกะเช้า กะบ่าย หรือวันหยุดของพนักงานแต่ละคนได้เลย</p>
@@ -264,9 +264,9 @@
 
         <div class="px-5 py-3 bg-white border-b border-[#e3e6da] flex flex-wrap items-center gap-2 no-print">
           <span id="txt-scenario-lbl" class="text-sm font-bold text-zinc-700">บันทึก/สลับแผน:</span>
-          <select id="scenario-select" aria-label="Select scenario" class="easy-input px-3 rounded-md text-sm font-semibold w-full sm:w-auto sm:min-w-[160px]"></select>
+          <select id="scenario-select" aria-label="Select scenario" class="easy-input px-3 text-sm font-semibold w-full sm:w-auto sm:min-w-[160px]"></select>
           <button type="button" id="txt-sc-load-btn" onclick="loadScenario()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#e0e3d7] bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] text-sm font-bold">เปิดดูแผนนี้</button>
-          <input id="scenario-name" type="text" placeholder="ตั้งชื่อแผนใหม่..." class="easy-input px-3 rounded-md text-sm w-full sm:w-auto sm:min-w-[160px]" />
+          <input id="scenario-name" type="text" placeholder="ตั้งชื่อแผนใหม่..." class="easy-input px-3 text-sm w-full sm:w-auto sm:min-w-[160px]" />
           <button type="button" id="txt-sc-save-btn" onclick="saveScenario()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm font-bold shadow-sm">บันทึกแผน</button>
           <button type="button" id="txt-sc-del-btn" onclick="requestDeleteScenario()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#222422] text-sm font-bold">ลบแผน</button>
         </div>
@@ -282,7 +282,7 @@
       <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4" id="forecast-kpi-grid"></section>
 
       <section class="card overflow-hidden">
-        <div class="px-5 py-4 bg-violet-50/60 border-b border-violet-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#fafbf7] border-b border-[#e7e9df] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="txt-fc-title" class="text-base sm:text-lg font-bold text-zinc-900">คาดการณ์ลูกค้าทั้ง 7 วัน และงบงานหลังร้าน</h2>
             <p id="txt-fc-desc" class="text-xs sm:text-sm text-zinc-600">ใส่ยอดลูกค้าที่คาดไว้ ระบบจะช่วยคิดชั่วโมงที่ควรจัดให้ทั้งสัปดาห์</p>
@@ -297,7 +297,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
             <label class="inline-flex items-center gap-2 font-bold text-zinc-800">
               <span id="txt-nc-budget-lbl">งบงานหลังร้านที่ไม่เกิน (%):</span>
-              <input id="cfg-nc-budget" type="number" min="0" max="50" step="0.1" onchange="onNcBudgetChange()" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums" />
+              <input id="cfg-nc-budget" type="number" min="0" max="50" step="0.1" onchange="onNcBudgetChange()" class="easy-input w-24 px-2.5 text-center font-bold tabular-nums" />
             </label>
             <span id="nc-budget-status" class="font-bold flex items-center gap-1.5"></span>
           </div>
@@ -344,16 +344,16 @@
           </h2>
           <label class="block">
             <span id="txt-cfg-store-name" class="text-sm font-bold text-zinc-800">ชื่อสาขา</span>
-            <input id="cfg-name" type="text" oninput="onConfigChange()" class="easy-input mt-1.5 w-full px-3.5 rounded-md font-semibold" />
+            <input id="cfg-name" type="text" oninput="onConfigChange()" class="easy-input mt-1.5 w-full px-3.5 font-semibold" />
           </label>
           <div class="grid grid-cols-2 gap-3">
             <label class="block">
               <span id="txt-cfg-manpower" class="text-sm font-bold text-zinc-800">จำนวนคน/วัน</span>
-              <input id="cfg-manpower" type="number" min="1" max="20" step="1" onchange="onManpowerChange()" class="easy-input mt-1.5 w-full px-3 rounded-md font-medium tabular-nums" />
+              <input id="cfg-manpower" type="number" min="1" max="20" step="1" onchange="onManpowerChange()" class="easy-input mt-1.5 w-full px-3 font-medium tabular-nums" />
             </label>
             <label class="block">
               <span id="txt-cfg-minfloor" class="text-sm font-bold text-zinc-800">ยืนหน้าร้านขั้นต่ำ</span>
-              <input id="cfg-min-floor" type="number" min="1" max="10" step="1" oninput="onConfigChange()" class="easy-input mt-1.5 w-full px-3 rounded-md font-medium tabular-nums" />
+              <input id="cfg-min-floor" type="number" min="1" max="10" step="1" oninput="onConfigChange()" class="easy-input mt-1.5 w-full px-3 font-medium tabular-nums" />
             </label>
           </div>
         </section>
@@ -366,25 +366,25 @@
           <div>
             <span id="txt-cfg-op-time" class="text-sm font-bold text-zinc-800 block">เวลาเปิดรับลูกค้า</span>
             <div class="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-              <input id="cfg-op-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums" />
+              <input id="cfg-op-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums" />
               <span class="txt-to-sep text-sm font-bold text-zinc-500">ถึง</span>
-              <input id="cfg-op-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums" />
+              <input id="cfg-op-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums" />
             </div>
           </div>
           <div>
             <span id="txt-cfg-work-time" class="text-sm font-bold text-zinc-800 block">กรอบเวลาทำงานพนักงาน</span>
             <div class="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-              <input id="cfg-work-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums" />
+              <input id="cfg-work-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums" />
               <span class="txt-to-sep text-sm font-bold text-zinc-500">ถึง</span>
-              <input id="cfg-work-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums" />
+              <input id="cfg-work-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums" />
             </div>
           </div>
           <div>
             <span id="txt-cfg-peak-time" class="text-sm font-bold text-zinc-950 block">ช่วงคนเยอะ (ห้ามพัก/ห้ามทำหลังร้าน)</span>
             <div class="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-              <input id="cfg-peak-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums border-zinc-400 bg-[#f2f3ec]" />
+              <input id="cfg-peak-start" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums border-zinc-400 bg-[#f2f3ec]" />
               <span class="txt-to-sep text-sm font-bold text-zinc-500">ถึง</span>
-              <input id="cfg-peak-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2 rounded-md font-medium tabular-nums border-zinc-400 bg-[#f2f3ec]" />
+              <input id="cfg-peak-end" type="time" step="1800" onchange="onConfigChange()" class="easy-input w-full px-2.5 font-medium tabular-nums border-zinc-400 bg-[#f2f3ec]" />
             </div>
           </div>
         </section>
@@ -397,9 +397,9 @@
           <div>
             <span id="txt-cfg-vti" class="text-sm font-bold text-zinc-800 block">ชั่วโมงต่างจากเป้าได้ไม่เกิน (%)</span>
             <div class="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-              <input id="cfg-vti-target" type="number" step="0.1" oninput="onConfigChange()" class="easy-input w-full px-3 rounded-md font-medium tabular-nums" />
+              <input id="cfg-vti-target" type="number" step="0.1" oninput="onConfigChange()" class="easy-input w-full px-3 font-medium tabular-nums" />
               <span class="text-sm font-bold text-zinc-500">±</span>
-              <input id="cfg-vti-tol" type="number" min="0" step="0.1" oninput="onConfigChange()" class="easy-input w-full px-3 rounded-md font-medium tabular-nums" />
+              <input id="cfg-vti-tol" type="number" min="0" step="0.1" oninput="onConfigChange()" class="easy-input w-full px-3 font-medium tabular-nums" />
             </div>
           </div>
           <p class="pt-3 border-t border-[#e3e6da] text-xs text-[#5d6359]">สำรองข้อมูล นำเข้าไฟล์ JSON หรือล้างค่าเริ่มต้น ได้ที่เมนู <strong>อื่นๆ</strong> มุมขวาบน</p>
@@ -413,8 +413,8 @@
   </div>
 
   <!-- Simple Footer Status -->
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.4 • บันทึกอัตโนมัติในเครื่อง</span>
+  <footer class="w-full px-3 sm:px-5 pb-6 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5d6359]">
+    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.5 • บันทึกอัตโนมัติในเครื่อง</span>
     <span id="status-bar-right" class="font-semibold text-[#5d6359] flex items-center gap-1.5">พร้อมใช้งาน</span>
   </footer>
     </div>

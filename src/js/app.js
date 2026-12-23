@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.4 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.5 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -230,7 +230,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.2.4 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v1.2.5 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -1240,10 +1240,10 @@
       const summaryBox = document.getElementById('easy-summary-box');
       const summaryText = document.getElementById('easy-summary-text');
       if (res.vtiStatus === 'green') {
-        summaryBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        summaryBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         summaryText.innerHTML = `<span class="inline-flex items-center gap-2">${icon('check', 'text-emerald-700 inline-flex')}<span>${currentLang === 'en' ? `Great! Scheduled floor hours (<strong>${res.floorHrs.toFixed(1)}h</strong>) match target (<strong>${res.targetC.toFixed(1)}h</strong>).` : `ยอดเยี่ยม! ชั่วโมงหน้าร้านวันนี้ <strong>${res.floorHrs.toFixed(1)} ชม.</strong> พอดีกับเป้าหมาย <strong>${res.targetC.toFixed(1)} ชม.</strong>`}</span></span>`;
       } else if (res.vtiHrs > 0) {
-        summaryBox.className = 'rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        summaryBox.className = 'rounded-2xl border border-amber-200 bg-amber-50/60 px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         summaryText.innerHTML = `<span class="inline-flex items-center gap-2">${icon('alert', 'text-amber-700 inline-flex')}<span>${currentLang === 'en' ? `Scheduled floor hours: <strong>${res.floorHrs.toFixed(1)}h</strong> (<span class="text-zinc-900">${diffAbs}h over target</span>). Click the button on the right to balance.` : `วันนี้จัดคนหน้าร้านไว้ <strong>${res.floorHrs.toFixed(1)} ชม.</strong> ซึ่ง<span class="text-zinc-900">เกินเป้าอยู่ ${diffAbs} ชม.</span> กดปุ่มขวาเพื่อปรับให้พอดีได้ครับ`}</span></span>`;
       } else {
         summaryBox.className = 'rounded-2xl border border-[#f8c6ce] bg-[#fce9ec]/85 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
@@ -1556,7 +1556,7 @@
         <div class="card kpi-card p-4 border-t-2 border-t-violet-500"><div class="text-xs font-bold text-violet-700">${t('fcKpiTarget')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${totalTarget.toFixed(1)} ${t('hrUnit')}</div></div>
         <div class="card kpi-card p-4 border-t-2 border-t-sky-500"><div class="text-xs font-bold text-sky-700">${t('fcKpiPaid')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${totalPaid.toFixed(1)} ${t('hrUnit')}</div></div>
         <div class="rounded-xl border p-4 ${Math.abs(vtiPct) <= state.config.vtiTolerance ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900' : 'border-amber-200 bg-amber-50/60 text-amber-900'}"><div class="text-xs font-bold opacity-80">${t('fcKpiVti')}</div><div class="tabular-nums text-2xl font-bold mt-1">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div></div>
-        <div class="rounded-xl border p-4 ${overNc ? 'border-red-200 bg-red-50/60 text-red-900' : 'border-emerald-200 bg-emerald-50/60 text-emerald-900'}"><div class="text-xs font-bold opacity-80">${t('fcKpiNc')}</div><div class="tabular-nums text-2xl font-bold mt-1">${dailyRes.ncPct.toFixed(1)}%</div></div>
+        <div class="rounded-xl border p-3.5 sm:p-4 col-span-2 lg:col-span-1 ${overNc ? 'border-red-200 bg-red-50/60 text-red-900' : 'border-emerald-200 bg-emerald-50/60 text-emerald-900'}"><div class="text-xs font-bold opacity-80">${t('fcKpiNc')}</div><div class="tabular-nums text-2xl font-bold mt-1">${dailyRes.ncPct.toFixed(1)}%</div></div>
       `;
 
       const rows = state.dailyForecast.map((d, i) => {

@@ -1,4 +1,4 @@
-const CACHE = 'lst-scheduler-v1-2-4';
+const CACHE = 'lst-scheduler-v1-2-5';
 const ASSETS = [
   './',
   './index.html',

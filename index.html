@@ -271,7 +271,32 @@
           <button type="button" id="txt-sc-del-btn" onclick="requestDeleteScenario()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#222422] text-sm font-bold">ลบแผน</button>
         </div>
 
-        <div class="overflow-x-auto">
+        <!-- Phase 1 (v1.4.0): Laptop Role Filter + Keyboard Shortcuts Bar -->
+        <div class="hidden md:flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 bg-[#fafbf7] border-b border-[#e3e6da] no-print">
+          <div id="weekly-role-filters" role="group" aria-label="Filter weekly roster by role" class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-[#5d6359] mr-1">กรองตำแหน่ง:</span>
+            <button type="button" data-role-filter="ALL" onclick="setWeeklyRoleFilter('ALL')" class="px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#222422] text-white transition">All</button>
+            <button type="button" data-role-filter="ASM" onclick="setWeeklyRoleFilter('ASM')" class="px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition">ASM</button>
+            <button type="button" data-role-filter="SSV" onclick="setWeeklyRoleFilter('SSV')" class="px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition">SSV</button>
+            <button type="button" data-role-filter="FT" onclick="setWeeklyRoleFilter('FT')" class="px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition">FT</button>
+            <button type="button" data-role-filter="HL" onclick="setWeeklyRoleFilter('HL')" class="px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition">HL</button>
+          </div>
+          <div class="hidden lg:inline-flex items-center gap-2 text-[11px] font-semibold text-[#5d6359] bg-white border border-[#e3e6da] rounded-full px-3 py-1">
+            <span>คีย์ลัดตาราง:</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-[#f2f3ec] text-[#222422] font-bold">↑↓←→</kbd>
+            <span>เลื่อน</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-[#f2f3ec] text-[#222422] font-bold">1–4 / 0</kbd>
+            <span>OPEN/MID/CLOSE/PART/OFF</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-[#f2f3ec] text-[#222422] font-bold">Ctrl+C/V</kbd>
+            <span>คัดลอก</span>
+          </div>
+        </div>
+
+        <!-- Phase 1 (v1.4.0): Mobile Adaptive Daily Card View + My Shift View (< 768px) -->
+        <div id="weekly-mobile-view" class="md:hidden p-3 space-y-3 bg-[#f5f6f0]/70"></div>
+
+        <!-- Laptop/Tablet Matrix Grid (>= 768px) -->
+        <div class="hidden md:block overflow-x-auto">
           <table id="weekly-table" class="w-full min-w-[920px] border-collapse text-sm"></table>
         </div>
       </section>
@@ -414,7 +439,7 @@
 
   <!-- Simple Footer Status -->
   <footer class="w-full px-3 sm:px-5 pb-6 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5d6359]">
-    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.5 • บันทึกอัตโนมัติในเครื่อง</span>
+    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.4.0 • บันทึกอัตโนมัติในเครื่อง</span>
     <span id="status-bar-right" class="font-semibold text-[#5d6359] flex items-center gap-1.5">พร้อมใช้งาน</span>
   </footer>
     </div>
@@ -484,6 +509,14 @@
       <button type="button" onclick="closeSyncModal()" aria-label="ปิด" class="w-10 h-10 rounded-full border border-[#e3e6da] hover:bg-[#f5f6f0] flex items-center justify-center text-[#5d6359]">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
+    </div>
+    <div id="sync-conflict-box" class="hidden rounded-2xl border border-[#f5c2c9] bg-[#fce9ec] p-3.5 space-y-2.5" role="alert">
+      <div class="text-xs font-bold text-[#9f1239]">พบข้อมูลเวอร์ชันใหม่กว่าบน Cloud (Sync Conflict)</div>
+      <p class="text-xs text-[#7f1d1d]">มีเครื่องอื่นอัปเดตตารางล่าสุดไว้บน Cloud กรุณาเลือกว่าจะดึงของ Cloud มาใช้ หรือใช้ข้อมูลในเครื่องนี้เขียนทับ</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+        <button type="button" onclick="resolveSyncConflict('cloud')" class="px-3.5 min-h-[44px] rounded-full bg-white hover:bg-[#fafbf7] border border-[#f5c2c9] text-xs font-bold text-[#9f1239]">ใช้ของ Cloud (Pull Latest)</button>
+        <button type="button" onclick="resolveSyncConflict('local')" class="px-3.5 min-h-[44px] rounded-full bg-[#9f1239] hover:bg-[#881337] text-xs font-bold text-white">ใช้ของเครื่องทับ (Force Push)</button>
+      </div>
     </div>
     <div class="space-y-3">
       <div>

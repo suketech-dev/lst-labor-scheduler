@@ -7,6 +7,21 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [1.4.0] - 2026-12-24
+### Added (Phase 1 — Adaptive Dual-Viewport & Sync Conflict UX)
+- **Mobile Weekly Adaptive View (`< 768px`)**: Replaced horizontal-scroll table with thumb-friendly **Daily Card View** (7-day pill strip, touch swipe left/right, headcount & keyholder status) and **"My Shift" View** (personal 7-day schedule with saved employee selector).
+- **Laptop Weekly Keyboard Shortcuts & Role Filter (`>= 768px`)**: Added Role Filter pills (`All`, `ASM`, `SSV`, `FT`, `HL`) and full grid keyboard navigation (`↑↓←→` move cell, `1–4 / 0` quick shift codes, `Ctrl/Cmd+C` & `Ctrl/Cmd+V` copy/paste).
+- **Sync Conflict Resolver (`#sync-conflict-box`)**: Inline resolution panel inside Cloud Sync Modal on `409 Conflict` with **Pull Latest (Cloud)** and **Force Push (Local)** actions.
+- Bumped Service Worker cache to `lst-scheduler-v1-4-0`.
+
+## [1.3.0] - 2026-12-24
+### Added
+- Added **`MID` (8h)** shift type across Weekly Roster dropdowns, Daily Shift Editor (cycles `OPEN → MID → CLOSE → OPEN`), Timeline/Gantt chart, and `normalizeState`/`getShiftHrsByType`. Distinct Amber-Bronze `#b45309` badge color (WCAG AA contrast with white text).
+
+### Changed
+- Standardized shift & timeline labels to **EN**: `OPEN (8h)`, `MID (8h)`, `CLOSE (8h)`, `PART (6h)`, `OFF`, `OPEN`/`MID`/`CLOSE`, `FLR`, `NC`, `BRK`.
+- Bumped Service Worker cache to `lst-scheduler-v1-3-0`.
+
 ## [1.2.4] - 2026-12-24
 ### Fixed
 - Restored modular `index.html` (was 0 bytes in v1.2.3 zip package, causing blank white screen on Vercel).

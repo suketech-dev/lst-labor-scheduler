@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.5 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.4.0 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -95,8 +95,9 @@
         dayUnit: 'วัน',
         fixWord: 'แก้',
         checkWord: 'เช็ก',
-        morningShift: 'กะเช้า',
-        afternoonShift: 'กะบ่าย',
+        morningShift: 'OPEN',
+        midShift: 'MID',
+        afternoonShift: 'CLOSE',
         toggleHint: 'สลับได้',
         keyholderTag: 'Keyholder',
         workedActual: 'ทำงานจริง',
@@ -108,9 +109,9 @@
         ncPlaceholder: 'เช่น จัดของ',
         delBtn: 'ลบ',
         addNcBtn: '+ เพิ่ม NC',
-        floorCell: 'ร้าน',
+        floorCell: 'FLR',
         ncCell: 'NC',
-        brkCell: 'พัก',
+        brkCell: 'BRK',
         empCol: 'พนักงาน',
         kpiTarget: 'เป้าหน้าร้าน (Target C.)',
         kpiFloor: 'จัดจริง (C. Hrs.)',
@@ -126,10 +127,11 @@
         kpiShort: 'ขาด',
         hideDetails: 'ซ่อนรายละเอียด',
         showDetails: 'กดดูรายละเอียด',
-        optOpen: 'เช้า (8 ชม.)',
-        optClose: 'บ่าย (8 ชม.)',
-        optPart: 'พาร์ทไทม์ (6)',
-        optOff: 'หยุด',
+        optOpen: 'OPEN (8h)',
+        optMid: 'MID (8h)',
+        optClose: 'CLOSE (8h)',
+        optPart: 'PART (6h)',
+        optOff: 'OFF',
         thEmp: 'ชื่อพนักงาน',
         thMax: 'ชม.สูงสุด',
         thTotal: 'รวมสัปดาห์',
@@ -230,7 +232,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.2.5 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v1.4.0 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -273,6 +275,7 @@
         hideDetails: 'Hide details',
         showDetails: 'View details',
         optOpen: 'OPEN (8h)',
+        optMid: 'MID (8h)',
         optClose: 'CLOSE (8h)',
         optPart: 'PART (6h)',
         optOff: 'OFF',
@@ -494,7 +497,7 @@
     };
     const isKeyholder = (role) => role === 'ASM' || role === 'SSV';
     const isInNc = (s, t) => Array.isArray(s.ncBlocks) && s.ncBlocks.some(b => t >= b.start && t < b.end);
-    const getShiftHrsByType = (type) => (type === 'OPEN' || type === 'CLOSE' ? 8 : (type === 'PART' ? 6 : 0));
+    const getShiftHrsByType = (type) => (type === 'OPEN' || type === 'MID' || type === 'CLOSE' ? 8 : (type === 'PART' ? 6 : 0));
 
     let state = loadState();
     let selectedScenarioName = '';
@@ -519,7 +522,7 @@
             const safeEnd = Math.min(cfg.workEnd, Math.max(safeStart + SLOT_SIZE, Number(s.end) || cfg.workEnd));
             const safeShift = {
               role: ROLES.includes(s.role) ? s.role : 'HL',
-              type: s.type === 'CLOSE' ? 'CLOSE' : 'OPEN',
+              type: s.type === 'CLOSE' ? 'CLOSE' : (s.type === 'MID' ? 'MID' : 'OPEN'),
               start: safeStart, end: safeEnd,
               breakStart: (s.breakStart === null || s.breakStart === undefined || s.breakStart === '') ? null : Number(s.breakStart),
               ncBlocks: Array.isArray(s.ncBlocks)
@@ -540,7 +543,7 @@
           }))
         : clone(DEFAULT_STATE.employees);
 
-      const validTypes = ['OPEN', 'CLOSE', 'PART', 'OFF'];
+      const validTypes = ['OPEN', 'MID', 'CLOSE', 'PART', 'OFF'];
       const weeklyRoster = {};
       employees.forEach(e => {
         const arr = (parsed.weeklyRoster && Array.isArray(parsed.weeklyRoster[e.id])) ? parsed.weeklyRoster[e.id] : [];
@@ -828,9 +831,9 @@
       if (openers < c.minFloorCount) violations.push(`เปิดร้าน ${toHHMM(c.workStart)} มี ${openers} คน (ต้อง ≥ ${c.minFloorCount})`);
       if (closers < c.minFloorCount) violations.push(`ปิดร้าน ${toHHMM(c.workEnd)} มี ${closers} คน (ต้อง ≥ ${c.minFloorCount})`);
 
-      let oN = 0, cN = 0;
+      let oN = 0, mN = 0, cN = 0;
       state.shifts.forEach(s => {
-        const sLabel = s.type === 'OPEN' ? `Open ${++oN}` : `Close ${++cN}`;
+        const sLabel = s.type === 'OPEN' ? `OPEN ${++oN}` : (s.type === 'MID' ? `MID ${++mN}` : `CLOSE ${++cN}`);
         if (s.breakStart !== null && Array.isArray(s.ncBlocks)) {
           s.ncBlocks.forEach(b => {
             if (b.start < s.breakStart + 60 && b.end > s.breakStart) {
@@ -1051,7 +1054,7 @@
 
     function toggleShiftType(idx) {
       const s = state.shifts[idx]; if (!s) return;
-      s.type = s.type === 'OPEN' ? 'CLOSE' : 'OPEN';
+      s.type = s.type === 'OPEN' ? 'MID' : (s.type === 'MID' ? 'CLOSE' : 'OPEN');
       saveState(); renderAll();
     }
 
@@ -1155,11 +1158,12 @@
         const allCol = state.shifts.length > 0 && state.shifts.every((_, i) => collapsedShiftIdx.has(i));
         toggleAllBtn.textContent = currentLang === 'en' ? (allCol ? 'Expand all' : 'Collapse all') : (allCol ? 'ขยายทั้งหมด' : 'พับทั้งหมด');
       }
-      let oN = 0, cN = 0;
+      let oN = 0, mN = 0, cN = 0;
       document.getElementById('shift-editor-list').innerHTML = state.shifts.map((s, idx) => {
         const isOpen = s.type === 'OPEN';
+        const isMid = s.type === 'MID';
         const isCol = collapsedShiftIdx.has(idx);
-        const label = isOpen ? `${t('morningShift')} #${++oN}` : `${t('afternoonShift')} #${++cN}`;
+        const label = isOpen ? `${t('morningShift')} #${++oN}` : (isMid ? `${t('midShift') || 'MID'} #${++mN}` : `${t('afternoonShift')} #${++cN}`);
         const paid = calcShiftPaid(s);
         const ncCount = (s.ncBlocks || []).length;
         const roleCls = ROLE_BADGE[s.role] || ROLE_BADGE.HL;
@@ -1181,9 +1185,9 @@
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-base font-bold text-[#222422]">${label}</span>
-                    <button type="button" onclick="toggleShiftType(${idx})" class="px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 ${isOpen ? 'bg-[#e3f6ec] text-[#065f46] border-[#b8e8cf] hover:bg-[#d3f0e1]' : 'bg-[#eef0ff] text-[#2d2a85] border-[#d4d8ff] hover:bg-[#e1e4ff]'}">
-                      ${isOpen ? icon('sun', 'inline-flex text-[#065f46]') : icon('moon', 'inline-flex text-[#2d2a85]')}
-                      <span>${isOpen ? t('morningShift') : t('afternoonShift')} (${t('toggleHint')})</span>
+                    <button type="button" onclick="toggleShiftType(${idx})" class="px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 ${isOpen ? 'bg-[#e3f6ec] text-[#065f46] border-[#b8e8cf] hover:bg-[#d3f0e1]' : (isMid ? 'bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40 hover:bg-[#fde68a]' : 'bg-[#eef0ff] text-[#2d2a85] border-[#d4d8ff] hover:bg-[#e1e4ff]')}">
+                      ${isOpen ? icon('sun', 'inline-flex text-[#065f46]') : (isMid ? icon('clock', 'inline-flex text-[#92400e]') : icon('moon', 'inline-flex text-[#2d2a85]'))}
+                      <span>${isOpen ? t('morningShift') : (isMid ? (t('midShift') || 'MID') : t('afternoonShift'))} (${t('toggleHint')})</span>
                     </button>
                   </div>
                   <select aria-label="Role ${label}" onchange="updateShift(${idx},'role',this.value)" class="mt-1.5 text-sm font-semibold text-[#222422] bg-[#f2f3ec] hover:bg-[#e7e9df] rounded-full px-3 py-1 border border-[#e0e3d7] cursor-pointer">
@@ -1334,20 +1338,20 @@
       const gGrid = document.getElementById('shift-gantt');
       gGrid.style.gridTemplateColumns = `128px repeat(${cols}, minmax(26px, 1fr))`;
       gGrid.style.minWidth = `${128 + cols * 28}px`;
-      let oN = 0, cN = 0;
+      let oN = 0, mN = 0, cN = 0;
       const gHead = `<div class="text-xs font-bold text-[#5d6359] h-7 flex items-center">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold h-7 flex items-center justify-center rounded-md ${sl.isPeak ? 'bg-[#fdf3dc] text-[#92400e] border border-[#f5dfa8]' : 'text-[#5d6359]'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
       const gRows = state.shifts.map(s => {
-        const name = s.type === 'OPEN' ? `${t('morningShift')} #${++oN}` : `${t('afternoonShift')} #${++cN}`;
+        const name = s.type === 'OPEN' ? `${t('morningShift')} #${++oN}` : (s.type === 'MID' ? `${t('midShift') || 'MID'} #${++mN}` : `${t('afternoonShift')} #${++cN}`);
         const cells = res.timeline.map(sl => {
           let cls = sl.isPeak ? 'bg-amber-50/70 text-transparent' : 'bg-zinc-100/80 text-transparent', txt = '';
           if (sl.t >= s.start && sl.t < s.end) {
             if (s.breakStart !== null && sl.t >= s.breakStart && sl.t < s.breakStart + 60) { cls = 'bg-teal-50 text-teal-900 border border-dashed border-teal-500'; txt = t('brkCell'); }
             else if (isInNc(s, sl.t)) { cls = 'bg-amber-100 text-amber-900 border border-amber-400'; txt = t('ncCell'); }
-            else { cls = s.type === 'OPEN' ? 'bg-[#0f766e] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]' : 'bg-[#3730a3] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'; txt = t('floorCell'); }
+            else { cls = s.type === 'OPEN' ? 'bg-[#0f766e] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]' : (s.type === 'MID' ? 'bg-[#b45309] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]' : 'bg-[#3730a3] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'); txt = t('floorCell'); }
           }
           return `<div class="h-7 rounded text-[11px] font-bold flex items-center justify-center whitespace-nowrap overflow-hidden ${cls}" title="${name} ${sl.label}${sl.isPeak ? ' (' + t('peakWord') + ')' : ''}">${txt}</div>`;
         }).join('');
-        return `<div class="text-xs sm:text-sm font-bold text-zinc-800 truncate pr-2 flex items-center gap-1.5"><span class="w-1.5 h-4 rounded-full shrink-0 ${s.type === 'OPEN' ? 'bg-[#0f766e]' : 'bg-[#3730a3]'}"></span><span class="truncate">${name}</span> <span class="text-xs font-semibold text-zinc-500 shrink-0">${s.role}</span></div>${cells}`;
+        return `<div class="text-xs sm:text-sm font-bold text-zinc-800 truncate pr-2 flex items-center gap-1.5"><span class="w-1.5 h-4 rounded-full shrink-0 ${s.type === 'OPEN' ? 'bg-[#0f766e]' : (s.type === 'MID' ? 'bg-[#b45309]' : 'bg-[#3730a3]')}"></span><span class="truncate">${name}</span> <span class="text-xs font-semibold text-zinc-500 shrink-0">${s.role}</span></div>${cells}`;
       }).join('');
       gGrid.innerHTML = gHead + gRows;
 
@@ -1423,6 +1427,229 @@
       state.employees[idx][field] = val; saveState(); renderWeekly(); updateNavBadges(evaluateSchedule());
     }
 
+    
+    // =========================================================================
+    // PHASE 1 (v1.4.0): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
+    // =========================================================================
+    let weeklyRoleFilter = 'ALL';
+    let weeklyClipboardShift = null;
+    let mobileWeeklyMode = 'daily'; // 'daily' | 'myshift'
+    let mobileWeeklyDayIdx = 0;
+    let myShiftEmpId = '';
+    try { myShiftEmpId = localStorage.getItem('lst_my_shift_emp_v1') || ''; } catch (e) {}
+
+    function setWeeklyRoleFilter(role) {
+      weeklyRoleFilter = role || 'ALL';
+      const wrap = document.getElementById('weekly-role-filters');
+      if (wrap) {
+        wrap.querySelectorAll('button[data-role-filter]').forEach(btn => {
+          const active = btn.getAttribute('data-role-filter') === weeklyRoleFilter;
+          btn.className = active
+            ? 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#222422] text-white transition'
+            : 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition';
+        });
+      }
+      renderWeekly();
+    }
+
+    function focusWeeklyCell(vRow, col) {
+      const target = document.querySelector(`#weekly-table select[data-wrow="${vRow}"][data-wcol="${col}"]`);
+      if (target) target.focus();
+    }
+
+    function handleWeeklyCellKey(e, empId, dayIdx, vRow) {
+      const key = e.key;
+      const isMod = e.ctrlKey || e.metaKey;
+      const maxRow = document.querySelectorAll('#weekly-table tbody tr').length - 1;
+
+      if (key === 'ArrowRight') { e.preventDefault(); focusWeeklyCell(vRow, Math.min(6, dayIdx + 1)); return; }
+      if (key === 'ArrowLeft')  { e.preventDefault(); focusWeeklyCell(vRow, Math.max(0, dayIdx - 1)); return; }
+      if (key === 'ArrowDown')  { e.preventDefault(); focusWeeklyCell(Math.min(maxRow, vRow + 1), dayIdx); return; }
+      if (key === 'ArrowUp')    { e.preventDefault(); focusWeeklyCell(Math.max(0, vRow - 1), dayIdx); return; }
+
+      if (isMod && key.toLowerCase() === 'c') {
+        e.preventDefault();
+        weeklyClipboardShift = e.target.value;
+        showToast(`คัดลอกกะ ${weeklyClipboardShift} แล้ว`);
+        return;
+      }
+      if (isMod && key.toLowerCase() === 'v' && weeklyClipboardShift) {
+        e.preventDefault();
+        updateWeeklyCell(empId, dayIdx, weeklyClipboardShift);
+        focusWeeklyCell(vRow, dayIdx);
+        showToast(`วางกะ ${weeklyClipboardShift} แล้ว`);
+        return;
+      }
+
+      const quickMap = { '1': 'OPEN', '2': 'MID', '3': 'CLOSE', '4': 'PART', '0': 'OFF', 'Backspace': 'OFF', 'Delete': 'OFF' };
+      if (!isMod && quickMap[key]) {
+        e.preventDefault();
+        updateWeeklyCell(empId, dayIdx, quickMap[key]);
+        focusWeeklyCell(vRow, dayIdx);
+      }
+    }
+
+    function setMobileWeeklyMode(mode) {
+      mobileWeeklyMode = mode === 'myshift' ? 'myshift' : 'daily';
+      renderWeekly();
+    }
+
+    function setMobileWeeklyDay(dayIdx) {
+      mobileWeeklyDayIdx = (dayIdx + 7) % 7;
+      renderWeekly();
+    }
+
+    function setMyShiftEmp(empId) {
+      myShiftEmpId = empId || '';
+      try { localStorage.setItem('lst_my_shift_emp_v1', myShiftEmpId); } catch (e) {}
+      renderWeekly();
+    }
+
+    let _mSwipeStartX = 0;
+    function onMobileWeeklyTouchStart(e) {
+      if (e.touches && e.touches.length === 1) _mSwipeStartX = e.touches[0].clientX;
+    }
+    function onMobileWeeklyTouchEnd(e) {
+      if (mobileWeeklyMode !== 'daily' || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - _mSwipeStartX;
+      if (Math.abs(dx) > 55) setMobileWeeklyDay(mobileWeeklyDayIdx + (dx < 0 ? 1 : -1));
+    }
+
+    function renderWeeklyMobile(dayStats) {
+      const container = document.getElementById('weekly-mobile-view');
+      if (!container) return;
+
+      if (!myShiftEmpId || !state.employees.some(e => e.id === myShiftEmpId)) {
+        myShiftEmpId = state.employees[0] ? state.employees[0].id : '';
+      }
+
+      const modeBar = `
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-white border border-[#e3e6da]">
+          <button type="button" onclick="setMobileWeeklyMode('daily')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'daily' ? 'bg-[#222422] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f3ec]'}">รายวัน (Daily Cards)</button>
+          <button type="button" onclick="setMobileWeeklyMode('myshift')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'myshift' ? 'bg-[#222422] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f3ec]'}">กะของฉัน (My Shift)</button>
+        </div>
+      `;
+
+      const shiftStyle = (v) => v === 'OPEN' ? 'bg-[#0f766e] text-white border-[#0f766e]'
+        : (v === 'MID' ? 'bg-[#b45309] text-white border-[#b45309]'
+        : (v === 'CLOSE' ? 'bg-[#3730a3] text-white border-[#3730a3]'
+        : (v === 'PART' ? 'bg-teal-50 text-teal-900 border-teal-400 border-dashed'
+        : 'bg-zinc-100 text-zinc-600 border-zinc-300')));
+
+      if (mobileWeeklyMode === 'myshift') {
+        const emp = state.employees.find(e => e.id === myShiftEmpId) || state.employees[0];
+        if (!emp) { container.innerHTML = modeBar; return; }
+        const plan = state.weeklyRoster[emp.id] || ['OFF','OFF','OFF','OFF','OFF','OFF','OFF'];
+        const totalHrs = plan.reduce((s, v) => s + getShiftHrsByType(v), 0);
+        const workDays = plan.filter(v => v !== 'OFF').length;
+        const over = totalHrs > emp.maxWeeklyHrs;
+
+        const dayCards = WEEK_DAYS.map((_, dIdx) => {
+          const v = plan[dIdx] || 'OFF';
+          const barClr = v === 'OPEN' ? 'bg-[#0f766e]' : (v === 'MID' ? 'bg-[#b45309]' : (v === 'CLOSE' ? 'bg-[#3730a3]' : (v === 'PART' ? 'bg-teal-500' : 'bg-zinc-300')));
+          return `
+            <div class="rounded-2xl bg-white border border-[#e3e6da] p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-1.5 h-9 rounded-full shrink-0 ${barClr}"></span>
+                <div>
+                  <div class="text-sm font-bold text-[#222422]">${t('dayPrefix')}${dayName(dIdx)}</div>
+                  <div class="text-xs text-[#5d6359] tabular-nums">${getShiftHrsByType(v)} ${t('hrUnit')}</div>
+                </div>
+              </div>
+              <select aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="min-h-[44px] min-w-[132px] px-3 rounded-xl border text-xs font-bold ${shiftStyle(v)}">
+                <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
+                <option value="MID" ${v === 'MID' ? 'selected' : ''}>${t('optMid') || 'MID (8h)'}</option>
+                <option value="CLOSE" ${v === 'CLOSE' ? 'selected' : ''}>${t('optClose')}</option>
+                <option value="PART" ${v === 'PART' ? 'selected' : ''}>${t('optPart')}</option>
+                <option value="OFF" ${v === 'OFF' ? 'selected' : ''}>${t('optOff')}</option>
+              </select>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          ${modeBar}
+          <div class="rounded-2xl bg-white border border-[#e3e6da] p-3.5 space-y-3">
+            <label class="block">
+              <span class="text-xs font-bold text-[#5d6359]">เลือกชื่อพนักงาน</span>
+              <select aria-label="Select employee for My Shift" onchange="setMyShiftEmp(this.value)" class="easy-input mt-1 w-full px-3 text-sm font-bold">
+                ${state.employees.map(e => `<option value="${escapeHtml(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.role})</option>`).join('')}
+              </select>
+            </label>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#eceee4] text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full border ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
+              <span class="tabular-nums ${over ? 'text-[#9f1239]' : 'text-[#222422]'}">รวม ${totalHrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')} • ทำงาน ${workDays} วัน</span>
+            </div>
+          </div>
+          <div class="space-y-2">${dayCards}</div>
+        `;
+        return;
+      }
+
+      // Daily Cards mode (with swipe support)
+      const ds = dayStats[mobileWeeklyDayIdx] || { headcount: 0, hasOpenKh: false, hasCloseKh: false };
+      const khOk = ds.hasOpenKh && ds.hasCloseKh;
+      const dayPills = WEEK_DAYS.map((_, dIdx) => {
+        const s = dayStats[dIdx];
+        const active = dIdx === mobileWeeklyDayIdx;
+        const ok = s.hasOpenKh && s.hasCloseKh && s.headcount >= state.config.manpowerDaily;
+        return `
+          <button type="button" onclick="setMobileWeeklyDay(${dIdx})" class="min-h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition ${active ? 'bg-[#222422] text-white border-[#222422] shadow-sm' : 'bg-white text-[#222422] border-[#e3e6da]'}">
+            <span class="text-xs font-bold">${dayName(dIdx)}</span>
+            <span class="text-[10px] font-bold tabular-nums flex items-center gap-1 ${active ? 'text-white/80' : 'text-[#5d6359]'}">
+              <span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500'}"></span>${s.headcount}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const order = { OPEN: 0, MID: 1, CLOSE: 2, PART: 3, OFF: 4 };
+      const sortedEmps = [...state.employees].sort((a, b) => {
+        const va = (state.weeklyRoster[a.id] || [])[mobileWeeklyDayIdx] || 'OFF';
+        const vb = (state.weeklyRoster[b.id] || [])[mobileWeeklyDayIdx] || 'OFF';
+        return (order[va] ?? 9) - (order[vb] ?? 9);
+      });
+
+      const empCards = sortedEmps.map(emp => {
+        const plan = state.weeklyRoster[emp.id] || ['OFF','OFF','OFF','OFF','OFF','OFF','OFF'];
+        const v = plan[mobileWeeklyDayIdx] || 'OFF';
+        const hrs = plan.reduce((s, c) => s + getShiftHrsByType(c), 0);
+        const over = hrs > emp.maxWeeklyHrs;
+        return `
+          <div class="rounded-2xl bg-white border border-[#e3e6da] p-3 flex items-center justify-between gap-2.5 ${v === 'OFF' ? 'opacity-75' : ''}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-[#222422] truncate">${escapeHtml(emp.name)}</span>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
+              </div>
+              <div class="text-xs mt-0.5 tabular-nums ${over ? 'text-[#9f1239] font-bold' : 'text-[#5d6359]'}">สัปดาห์นี้ ${hrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')}${over ? ' (OT)' : ''}</div>
+            </div>
+            <select aria-label="${escapeHtml(emp.name)} ${dayName(mobileWeeklyDayIdx)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${mobileWeeklyDayIdx},this.value)" class="min-h-[44px] min-w-[126px] px-2.5 rounded-xl border text-xs font-bold shrink-0 ${shiftStyle(v)}">
+              <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
+              <option value="MID" ${v === 'MID' ? 'selected' : ''}>${t('optMid') || 'MID (8h)'}</option>
+              <option value="CLOSE" ${v === 'CLOSE' ? 'selected' : ''}>${t('optClose')}</option>
+              <option value="PART" ${v === 'PART' ? 'selected' : ''}>${t('optPart')}</option>
+              <option value="OFF" ${v === 'OFF' ? 'selected' : ''}>${t('optOff')}</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        ${modeBar}
+        <div class="grid grid-cols-7 gap-1">${dayPills}</div>
+        <div class="rounded-xl bg-white border border-[#e3e6da] px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
+          <div class="flex items-center gap-2">
+            <button type="button" aria-label="วันก่อนหน้า" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx - 1})" class="w-8 h-8 rounded-full bg-[#f2f3ec] text-[#222422] flex items-center justify-center">‹</button>
+            <span class="text-sm text-[#222422]">${t('dayPrefix')}${dayName(mobileWeeklyDayIdx)} • ${ds.headcount} ${t('personUnit')}</span>
+            <button type="button" aria-label="วันถัดไป" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx + 1})" class="w-8 h-8 rounded-full bg-[#f2f3ec] text-[#222422] flex items-center justify-center">›</button>
+          </div>
+          <span class="px-2.5 py-1 rounded-full ${khOk ? 'bg-[#e3f6ec] text-[#065f46]' : 'bg-[#fce9ec] text-[#9f1239]'}">${khOk ? 'Keyholder ครบ' : 'ขาด Keyholder'}</span>
+        </div>
+        <div class="space-y-2" ontouchstart="onMobileWeeklyTouchStart(event)" ontouchend="onMobileWeeklyTouchEnd(event)">${empCards}</div>
+      `;
+    }
+
     function updateWeeklyCell(empId, dayIdx, val) {
       if (!state.weeklyRoster[empId]) state.weeklyRoster[empId] = ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'];
       state.weeklyRoster[empId][dayIdx] = val; saveState(); renderWeekly(); renderForecast(); updateNavBadges(evaluateSchedule());
@@ -1433,24 +1660,29 @@
       const dayStats = WEEK_DAYS.map((_, dIdx) => evaluateWeeklyDay(dIdx));
       let totalPaid = 0, overCount = 0;
 
+      let visRow = 0;
       const body = state.employees.map((emp, idx) => {
         const plan = state.weeklyRoster[emp.id] || ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'];
         let hrs = 0;
+        plan.forEach(v => { hrs += getShiftHrsByType(v); });
+        totalPaid += hrs;
+        const over = hrs > emp.maxWeeklyHrs; if (over) overCount++;
+        if (weeklyRoleFilter !== 'ALL' && emp.role !== weeklyRoleFilter) return '';
+        const vRow = visRow++;
         const cells = plan.map((v, dIdx) => {
-          hrs += getShiftHrsByType(v);
           const cls = v === 'OPEN' ? 'bg-[#0f766e] text-white border-[#0f766e]'
+            : (v === 'MID' ? 'bg-[#b45309] text-white border-[#b45309]'
             : (v === 'CLOSE' ? 'bg-[#3730a3] text-white border-[#3730a3]'
             : (v === 'PART' ? 'bg-teal-50 text-teal-900 border-teal-400 border-dashed'
-            : 'bg-zinc-100 text-zinc-600 border-zinc-300'));
-          return `<td class="p-1.5 border-b border-[#e3e6da]"><select aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}">
+            : 'bg-zinc-100 text-zinc-600 border-zinc-300')));
+          return `<td class="p-1.5 border-b border-[#e3e6da]"><select data-wrow="${vRow}" data-wcol="${dIdx}" data-empid="${escapeHtml(emp.id)}" aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}" onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}">
             <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
+            <option value="MID" ${v === 'MID' ? 'selected' : ''}>${t('optMid') || 'MID (8h)'}</option>
             <option value="CLOSE" ${v === 'CLOSE' ? 'selected' : ''}>${t('optClose')}</option>
             <option value="PART" ${v === 'PART' ? 'selected' : ''}>${t('optPart')}</option>
             <option value="OFF" ${v === 'OFF' ? 'selected' : ''}>${t('optOff')}</option>
           </select></td>`;
         }).join('');
-        totalPaid += hrs;
-        const over = hrs > emp.maxWeeklyHrs; if (over) overCount++;
         const barPct = emp.maxWeeklyHrs > 0 ? Math.min(100, Math.round((hrs / emp.maxWeeklyHrs) * 100)) : 0;
         return `
           <tr class="hover:bg-[#f2f3ec] transition">
@@ -1500,6 +1732,7 @@
       const weeklyTarget = state.dailyForecast.reduce((s, d) => s + (d.targetC || 0), 0);
       const vtiPct = weeklyTarget > 0 ? ((totalPaid - weeklyTarget) / weeklyTarget) * 100 : 0;
       const khFailDays = dayStats.filter(ds => !ds.hasOpenKh || !ds.hasCloseKh).length;
+      renderWeeklyMobile(dayStats);
       document.getElementById('weekly-kpi-grid').innerHTML = `
         <div class="card kpi-card p-4 border-t-2 border-t-indigo-500"><div class="text-xs font-bold text-indigo-700">${t('wKpiTarget')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${weeklyTarget.toFixed(1)} ${t('hrUnit')}</div></div>
         <div class="card kpi-card p-4 border-t-2 border-t-sky-500"><div class="text-xs font-bold text-sky-700">${t('wKpiPaid')}</div><div class="tabular-nums text-2xl font-bold text-zinc-900 mt-1">${totalPaid.toFixed(1)} ${t('hrUnit')}</div></div>
@@ -1749,6 +1982,21 @@ async function checkCloudHealth() {
   }
 }
 
+
+function setSyncConflictUI(isConflict) {
+  const box = document.getElementById('sync-conflict-box');
+  if (box) box.classList.toggle('hidden', !isConflict);
+}
+
+async function resolveSyncConflict(choice) {
+  setSyncConflictUI(false);
+  if (choice === 'cloud') {
+    await pullFromCloud();
+  } else if (choice === 'local') {
+    await pushToCloud(true);
+  }
+}
+
 async function pullFromCloud() {
   const sid = document.getElementById('sync-store-id');
   const sky = document.getElementById('sync-key-input');
@@ -1773,6 +2021,7 @@ async function pullFromCloud() {
       saveCloudCfg();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       syncInputs(); renderAll();
+      setSyncConflictUI(false);
       setSyncStatus('synced', `Synced v${cloudSyncCfg.version}`);
       showToast(`ดึงข้อมูลสาขา ${cloudSyncCfg.storeId} แล้ว`);
     } else {
@@ -1808,8 +2057,9 @@ async function pushToCloud(force = false) {
     });
     const d = await r.json();
     if (r.status === 409) {
-      setSyncStatus('conflict', 'มีข้อมูลใหม่กว่าบน Cloud');
-      showToast('ข้อมูลบน Cloud ใหม่กว่า กรุณากดดึงข้อมูลก่อน');
+      setSyncConflictUI(true);
+      setSyncStatus('conflict', 'Sync Conflict');
+      showToast('ข้อมูลบน Cloud ใหม่กว่า — กดเลือกเวอร์ชันที่ต้องการ', 'แก้ไข', openSyncModal);
       return;
     }
     if (!r.ok) {
@@ -1818,7 +2068,8 @@ async function pushToCloud(force = false) {
     }
     cloudSyncCfg.version = Number(d.version) || 0;
     saveCloudCfg();
-    setSyncStatus('synced', `Synced v${cloudSyncCfg.version}`);
+    setSyncConflictUI(false);
+      setSyncStatus('synced', `Synced v${cloudSyncCfg.version}`);
     if (force) showToast(`บันทึกขึ้น Cloud แล้ว (${cloudSyncCfg.storeId})`);
   } catch (e) {
     setSyncStatus('local', 'Offline (Local)');

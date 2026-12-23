@@ -1,3 +1,9 @@
+## [1.2.4] - 2026-12-24
+### Fixed
+- Restored modular `index.html` (was 0 bytes in v1.2.3 zip package, causing blank white screen on Vercel).
+- Added `.gitignore` and removed `optimizer/__pycache__/` from zip packaging.
+- Bumped Service Worker cache to `lst-scheduler-v1-2-4` to force refresh.
+
 # Changelog
 
 ## v1.2.3 — Laptop & Mobile Proportions Polish

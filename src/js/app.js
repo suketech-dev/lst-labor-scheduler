@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.0 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.3 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -230,7 +230,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.2.0 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v1.2.3 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -1268,8 +1268,8 @@
         { label: t('kpiNc'), val: `${res.ncPct.toFixed(1)}%`, subHtml: `${ncOver ? icon('xCircle', 'inline-flex text-red-700') : icon('check', 'inline-flex text-emerald-700')} ${ncOver ? t('kpiOverBudget') : t('kpiWithinBudget')} ${c.ncBudgetPct.toFixed(1)}%`, st: ncOver ? 'red' : 'green', bar: ncBarPct },
         { label: t('kpiVti'), val: `${res.vtiPct > 0 ? '+' : ''}${res.vtiPct.toFixed(1)}%`, subHtml: res.vtiStatus === 'green' ? `${icon('check', 'inline-flex text-emerald-700')} ${t('kpiOnTarget')}` : `${res.vtiHrs > 0 ? `${t('kpiOver')} +${res.vtiHrs.toFixed(1)}` : `${t('kpiShort')} ${res.vtiHrs.toFixed(1)}`} ${t('hrUnit')}`, st: res.vtiStatus }
       ];
-      document.getElementById('daily-kpi-grid').innerHTML = kpis.map(k => `
-        <div class="kpi-card border px-3.5 py-2.5 sm:py-3 ${tone(k.st)}">
+      document.getElementById('daily-kpi-grid').innerHTML = kpis.map((k, idx) => `
+        <div class="kpi-card border px-3.5 py-2.5 sm:py-3 ${idx === 4 ? 'col-span-2 lg:col-span-1' : ''} ${tone(k.st)}">
           <div class="text-xs font-bold opacity-80">${k.label}</div>
           <div class="tabular-nums text-xl sm:text-2xl font-bold tracking-[-0.02em] mt-0.5 leading-tight">${k.val}</div>
           <div class="text-xs font-semibold opacity-90 mt-1.5 flex items-center gap-1">${k.subHtml || k.sub}</div>
@@ -1322,7 +1322,7 @@
         ].join('');
         const flag = sl.t === c.peakStart ? `<div class="absolute -top-6 left-0 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 whitespace-nowrap">${t('peakWord')} ${toHHMM(c.peakStart)}–${toHHMM(c.peakEnd)}</div>` : '';
         return `
-          <div class="relative flex flex-col items-center gap-1 p-1 rounded-md border ${sl.isViolation ? 'border-red-500 bg-red-50/60' : 'border-transparent'} ${sl.isPeak && !sl.isViolation ? 'bg-amber-50/60' : ''} ${sl.isOp ? '' : 'opacity-60'}" title="${sl.label}: ${t('legFloor')} ${sl.floor} | ${t('legNc')} ${sl.nc} | ${t('legBrk')} ${sl.brk}">
+          <div class="relative flex flex-col items-center gap-1 p-1 rounded-md border ${sl.isViolation ? 'border-red-500 bg-red-50/60' : 'border-transparent'} ${sl.isPeak && !sl.isViolation ? 'bg-amber-50/60' : ''} ${sl.isOp ? '' : 'opacity-60'}" title="${sl.label} • ${t('floorCell')} ${sl.floor} | ${t('ncCell')} ${sl.nc} | ${t('brkCell')} ${sl.brk}">
             ${flag}
             <div class="h-32 w-full flex flex-col-reverse gap-0.5 justify-start">${blocks}</div>
             <div class="tabular-nums text-xs font-bold ${sl.isViolation ? 'text-red-700' : 'text-zinc-900'}">${sl.floor}</div>
@@ -1335,7 +1335,7 @@
       gGrid.style.gridTemplateColumns = `128px repeat(${cols}, minmax(26px, 1fr))`;
       gGrid.style.minWidth = `${128 + cols * 28}px`;
       let oN = 0, cN = 0;
-      const gHead = `<div class="text-xs font-bold text-zinc-600">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold text-center py-0.5 rounded-t ${sl.isPeak ? 'bg-amber-100 text-amber-900' : 'text-zinc-600'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
+      const gHead = `<div class="text-xs font-bold text-[#5d6359] h-7 flex items-center">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold h-7 flex items-center justify-center rounded-md ${sl.isPeak ? 'bg-[#fdf3dc] text-[#92400e] border border-[#f5dfa8]' : 'text-[#5d6359]'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
       const gRows = state.shifts.map(s => {
         const name = s.type === 'OPEN' ? `${t('morningShift')} #${++oN}` : `${t('afternoonShift')} #${++cN}`;
         const cells = res.timeline.map(sl => {

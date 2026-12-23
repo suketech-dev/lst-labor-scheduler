@@ -1,6 +1,6 @@
 {
   "name": "lst-labor-scheduler-webapp",
-  "version": "1.2.0",
+  "version": "1.2.3",
   "private": true,
   "description": "Full-Stack Store Labor Scheduling Tool (Vercel Serverless API + Upstash Redis)",
   "scripts": {

@@ -182,3 +182,8 @@
       #weekly-table select, #weekly-table input { border: none !important; background: transparent !important; min-height: auto !important; padding: 0 !important; appearance: none !important; -webkit-appearance: none !important; }
       .sticky { position: static !important; }
     }
+
+    .sticky-above-bnav { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+    @media (min-width: 768px) { .sticky-above-bnav { bottom: 0; } }
+    .body-safe-pb { padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+    @media (min-width: 768px) { .body-safe-pb { padding-bottom: 5rem; } }

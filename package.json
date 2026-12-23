@@ -1,0 +1,11 @@
+{
+  "name": "lst-labor-scheduler-webapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Store Labor Scheduling Tool (Responsive PWA Web App for Laptop & Mobile)",
+  "scripts": {
+    "dev": "npx serve . -l 3000",
+    "test": "node tests/core.test.js",
+    "deploy": "npx vercel --prod"
+  }
+}

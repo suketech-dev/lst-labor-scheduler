@@ -74,4 +74,28 @@ assert.ok(g.unavailClashes.some(c => c.empId === 'emp-1' && c.dayIdx === 2), 'Sh
 ctx.autoFixUnavailableClashes();
 assert.strictEqual(vm.runInContext("state.weeklyRoster['emp-1'][2]", ctx), 'OFF', 'Auto-fix should set leave clash day to OFF');
 
-console.log('PASS: tests/core.test.js (v1.5.0) all assertions passed');
+// Phase 3 (v2.0.0) Lock Shift & Live Dashboard assertions
+ctx.toggleShiftLock(0);
+assert.strictEqual(vm.runInContext('state.shifts[0].locked', ctx), true, 'Shift 0 should be locked');
+const lockedEndBefore = vm.runInContext('state.shifts[0].end', ctx);
+ctx.autoBalanceVTI();
+assert.strictEqual(vm.runInContext('state.shifts[0].end', ctx), lockedEndBefore, 'Locked shift should remain untouched by autoBalanceVTI');
+
+ctx.switchTab('dashboard');
+assert.strictEqual(makeEl('tab-btn-dashboard').className, 'folder-tab folder-tab-active', 'Dashboard desktop tab active');
+assert.strictEqual(makeEl('bnav-btn-dashboard').classList.contains('active'), true, 'Dashboard mobile nav active');
+assert.ok(makeEl('dash-kpi-grid').innerHTML.includes('Total Scheduled Hours'), 'Dashboard KPIs rendered');
+assert.ok(makeEl('dash-staff-table').innerHTML.includes('Staff'), 'Dashboard staff table rendered');
+
+// v2.0.1 OPEN > MID > CLOSE display ordering assertion
+vm.runInContext(`
+  state.shifts = [
+    { role: 'FT', type: 'CLOSE', start: 540, end: 1080, breakStart: 720, ncBlocks: [] },
+    { role: 'HL', type: 'MID',   start: 480, end: 1020, breakStart: 660, ncBlocks: [] },
+    { role: 'ASM', type: 'OPEN', start: 360, end: 900,  breakStart: 600, ncBlocks: [] }
+  ];
+`, ctx);
+const orderedTypes = ctx.getOrderedShifts().map(x => x.s.type);
+assert.strictEqual(orderedTypes.join(','), 'OPEN,MID,CLOSE', 'Shifts must display in OPEN > MID > CLOSE order');
+
+console.log('PASS: tests/core.test.js (v2.0.1) all assertions passed');

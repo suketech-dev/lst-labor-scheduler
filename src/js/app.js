@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.5.0 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v2.0.2 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -232,7 +232,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.5.0 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v2.0.2 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -525,6 +525,8 @@
               type: s.type === 'CLOSE' ? 'CLOSE' : (s.type === 'MID' ? 'MID' : 'OPEN'),
               start: safeStart, end: safeEnd,
               breakStart: (s.breakStart === null || s.breakStart === undefined || s.breakStart === '') ? null : Number(s.breakStart),
+              locked: Boolean(s.locked),
+              aiAssigned: Boolean(s.aiAssigned),
               ncBlocks: Array.isArray(s.ncBlocks)
                 ? s.ncBlocks.map(b => ({ label: String(b.label || 'NC'), start: Number(b.start) || safeStart, end: Number(b.end) || Math.min(safeEnd, safeStart + SLOT_SIZE) }))
                 : []
@@ -749,7 +751,7 @@
     function executeConfirmModal() { const fn = pendingConfirmAction; closeConfirmModal(); if (typeof fn === 'function') fn(); }
     function toggleBannerDetails() { bannerExpanded = !bannerExpanded; renderDailyMetrics(); }
 
-    const TAB_ORDER = ['daily', 'weekly', 'forecast', 'settings'];
+    const TAB_ORDER = ['daily', 'weekly', 'forecast', 'dashboard', 'settings'];
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement && document.activeElement.tagName) || '')) {
         e.preventDefault();
@@ -786,7 +788,7 @@
     });
 
     function switchTab(tab) {
-      ['daily', 'weekly', 'forecast', 'settings'].forEach(t => {
+      ['daily', 'weekly', 'forecast', 'dashboard', 'settings'].forEach(t => {
         const active = t === tab;
         document.getElementById(`view-${t}`).classList.toggle('hidden', !active);
         const btn = document.getElementById(`tab-btn-${t}`);
@@ -800,8 +802,9 @@
       });
       const sbar = document.getElementById('sticky-coverage-bar');
       if (sbar) sbar.classList.toggle('hidden', tab !== 'daily');
+      if (tab === 'dashboard') renderDashboard();
       if (tab === 'weekly') { renderWeekly(); renderScenarioOptions(); }
-      if (tab === 'forecast') renderForecast();
+      if (tab === 'forecast') renderForecast(); renderDashboard();
     }
 
     // =========================================================================
@@ -835,7 +838,7 @@
       if (closers < c.minFloorCount) violations.push(`ปิดร้าน ${toHHMM(c.workEnd)} มี ${closers} คน (ต้อง ≥ ${c.minFloorCount})`);
 
       let oN = 0, mN = 0, cN = 0;
-      state.shifts.forEach(s => {
+      getOrderedShifts().forEach(({ s }) => {
         const sLabel = s.type === 'OPEN' ? `OPEN ${++oN}` : (s.type === 'MID' ? `MID ${++mN}` : `CLOSE ${++cN}`);
         if (s.breakStart !== null && Array.isArray(s.ncBlocks)) {
           s.ncBlocks.forEach(b => {
@@ -1049,6 +1052,7 @@
 
     function updateShift(idx, field, val) {
       const s = state.shifts[idx]; if (!s) return;
+      s.aiAssigned = false;
       s[field] = val;
       if (field === 'start' && s.end <= s.start) s.end = Math.min(state.config.workEnd, s.start + SLOT_SIZE);
       if (field === 'end' && s.end <= s.start) s.start = Math.max(state.config.workStart, s.end - SLOT_SIZE);
@@ -1087,7 +1091,7 @@
       let diffSlots = Math.round((desired - evaluateSchedule().floorHrs) * 2);
       if (diffSlots === 0) return showToast(currentLang === 'en' ? `VTI balanced (${c.vtiTarget.toFixed(1)}%)` : `ชั่วโมงพอดีเป้าอยู่แล้ว (${c.vtiTarget.toFixed(1)}%)`);
       pushUndoSnapshot();
-      const prio = state.shifts.map((s, idx) => ({ idx, score: s.role === 'HL' ? 0 : (s.role === 'FT' ? 1 : 2) })).sort((a, b) => a.score - b.score).map(x => x.idx);
+      const prio = state.shifts.map((s, idx) => ({ idx, locked: Boolean(s.locked), score: s.role === 'HL' ? 0 : (s.role === 'FT' ? 1 : 2) })).filter(x => !x.locked).sort((a, b) => a.score - b.score).map(x => x.idx);
       let rem = Math.abs(diffSlots), guard = 0;
       while (rem > 0 && guard++ < 80) {
         let changed = false;
@@ -1095,11 +1099,11 @@
           if (rem <= 0) break;
           const s = state.shifts[i];
           if (diffSlots < 0) {
-            if (s.type === 'OPEN' && s.end - SLOT_SIZE >= Math.max(c.peakEnd, s.start + 240)) { s.end -= SLOT_SIZE; clampShiftChildren(s); rem--; changed = true; }
-            else if (s.type === 'CLOSE' && s.start + SLOT_SIZE <= Math.min(c.peakEnd, s.end - 240)) { s.start += SLOT_SIZE; clampShiftChildren(s); rem--; changed = true; }
+            if (s.type === 'OPEN' && s.end - SLOT_SIZE >= Math.max(c.peakEnd, s.start + 240)) { s.end -= SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
+            else if (s.type === 'CLOSE' && s.start + SLOT_SIZE <= Math.min(c.peakEnd, s.end - 240)) { s.start += SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
           } else {
-            if (s.type === 'CLOSE' && s.start - SLOT_SIZE >= c.workStart) { s.start -= SLOT_SIZE; rem--; changed = true; }
-            else if (s.type === 'OPEN' && s.end + SLOT_SIZE <= c.workEnd) { s.end += SLOT_SIZE; rem--; changed = true; }
+            if (s.type === 'CLOSE' && s.start - SLOT_SIZE >= c.workStart) { s.start -= SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
+            else if (s.type === 'OPEN' && s.end + SLOT_SIZE <= c.workEnd) { s.end += SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
           }
         }
         if (!changed) break;
@@ -1155,6 +1159,19 @@
       }
     }
 
+    const SHIFT_DISPLAY_ORDER = { OPEN: 0, MID: 1, CLOSE: 2 };
+    function getOrderedShifts() {
+      return state.shifts
+        .map((s, idx) => ({ s, idx }))
+        .sort((a, b) => {
+          const oa = SHIFT_DISPLAY_ORDER[a.s.type] ?? 9;
+          const ob = SHIFT_DISPLAY_ORDER[b.s.type] ?? 9;
+          if (oa !== ob) return oa - ob;
+          if (a.s.start !== b.s.start) return a.s.start - b.s.start;
+          return a.idx - b.idx;
+        });
+    }
+
     function renderShiftEditor() {
       const toggleAllBtn = document.getElementById('btn-toggle-all-shifts');
       if (toggleAllBtn) {
@@ -1162,7 +1179,7 @@
         toggleAllBtn.textContent = currentLang === 'en' ? (allCol ? 'Expand all' : 'Collapse all') : (allCol ? 'ขยายทั้งหมด' : 'พับทั้งหมด');
       }
       let oN = 0, mN = 0, cN = 0;
-      document.getElementById('shift-editor-list').innerHTML = state.shifts.map((s, idx) => {
+      document.getElementById('shift-editor-list').innerHTML = getOrderedShifts().map(({ s, idx }) => {
         const isOpen = s.type === 'OPEN';
         const isMid = s.type === 'MID';
         const isCol = collapsedShiftIdx.has(idx);
@@ -1188,6 +1205,11 @@
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-base font-bold text-[#222422]">${label}</span>
+                    ${s.aiAssigned ? '<span class="px-2 py-0.5 rounded-full bg-[#eef0ff] text-[#2d2a85] border border-[#c7ccff] text-[10px] font-extrabold">AI</span>' : ''}
+                    <button type="button" onclick="toggleShiftLock(${idx})" aria-pressed="${Boolean(s.locked)}" title="${s.locked ? 'ปลดล็อกกะนี้' : 'ล็อกกะนี้ไว้ไม่ให้ Optimizer แก้'}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition flex items-center gap-1 ${s.locked ? 'bg-[#222422] text-white border-[#222422]' : 'bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#5d6359] border-[#e0e3d7]'}">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'}</svg>
+                      <span>${s.locked ? 'Locked' : 'Lock'}</span>
+                    </button>
                     <button type="button" onclick="toggleShiftType(${idx})" class="px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 ${isOpen ? 'bg-[#e3f6ec] text-[#065f46] border-[#b8e8cf] hover:bg-[#d3f0e1]' : (isMid ? 'bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40 hover:bg-[#fde68a]' : 'bg-[#eef0ff] text-[#2d2a85] border-[#d4d8ff] hover:bg-[#e1e4ff]')}">
                       ${isOpen ? icon('sun', 'inline-flex text-[#065f46]') : (isMid ? icon('clock', 'inline-flex text-[#92400e]') : icon('moon', 'inline-flex text-[#2d2a85]'))}
                       <span>${isOpen ? t('morningShift') : (isMid ? (t('midShift') || 'MID') : t('afternoonShift'))} (${t('toggleHint')})</span>
@@ -1343,7 +1365,7 @@
       gGrid.style.minWidth = `${128 + cols * 28}px`;
       let oN = 0, mN = 0, cN = 0;
       const gHead = `<div class="text-xs font-bold text-[#5d6359] h-7 flex items-center">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold h-7 flex items-center justify-center rounded-md ${sl.isPeak ? 'bg-[#fdf3dc] text-[#92400e] border border-[#f5dfa8]' : 'text-[#5d6359]'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
-      const gRows = state.shifts.map(s => {
+      const gRows = getOrderedShifts().map(({ s }) => {
         const name = s.type === 'OPEN' ? `${t('morningShift')} #${++oN}` : (s.type === 'MID' ? `${t('midShift') || 'MID'} #${++mN}` : `${t('afternoonShift')} #${++cN}`);
         const cells = res.timeline.map(sl => {
           let cls = sl.isPeak ? 'bg-amber-50/70 text-transparent' : 'bg-zinc-100/80 text-transparent', txt = '';
@@ -1432,7 +1454,7 @@
 
     
     // =========================================================================
-    // PHASE 1 (v1.5.0): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
+    // PHASE 1 (v2.0.2): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
     // =========================================================================
     let weeklyRoleFilter = 'ALL';
     let weeklyClipboardShift = null;
@@ -1659,7 +1681,7 @@
 
     
     // =========================================================================
-    // PHASE 2 (v1.5.0): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
+    // PHASE 2 (v2.0.2): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
     // =========================================================================
     function getEmpUnavailable(empId) {
       if (!state.weeklyUnavailable || typeof state.weeklyUnavailable !== 'object') state.weeklyUnavailable = {};
@@ -1802,6 +1824,175 @@
     function updateWeeklyCell(empId, dayIdx, val) {
       if (!state.weeklyRoster[empId]) state.weeklyRoster[empId] = ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'];
       state.weeklyRoster[empId][dayIdx] = val; saveState(); renderWeekly(); renderForecast(); updateNavBadges(evaluateSchedule());
+    }
+
+    
+    // =========================================================================
+    // PHASE 3 (v2.0.2): LOCK SHIFT, AI BADGE & LIVE ANALYTICS DASHBOARD
+    // =========================================================================
+    function toggleShiftLock(idx) {
+      const s = state.shifts[idx]; if (!s) return;
+      pushUndoSnapshot();
+      s.locked = !s.locked;
+      saveState(); renderAll();
+      showToast(s.locked ? 'ล็อกกะนี้แล้ว (Optimizer จะไม่แก้กะนี้)' : 'ปลดล็อกกะนี้แล้ว', 'ย้อนกลับ', undo);
+    }
+
+    let _dashCharts = {};
+    let _dashSortCol = 'scheduledHrs';
+    let _dashSortDir = 'desc';
+
+    function sortDashboardTable(col) {
+      if (_dashSortCol === col) _dashSortDir = _dashSortDir === 'asc' ? 'desc' : 'asc';
+      else { _dashSortCol = col; _dashSortDir = 'desc'; }
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const kpiEl = document.getElementById('dash-kpi-grid');
+      const tblEl = document.getElementById('dash-staff-table');
+      if (!kpiEl || !tblEl) return;
+
+      const period = (document.getElementById('dash-filter-days') || {}).value || 'all';
+      const shiftFilter = (document.getElementById('dash-filter-shift') || {}).value || 'all';
+      const roleFilter = (document.getElementById('dash-filter-role') || {}).value || 'all';
+
+      const dayIdx = period === 'weekday' ? [0,1,2,3,4] : (period === 'weekend' ? [5,6] : [0,1,2,3,4,5,6]);
+      const emps = state.employees.filter(e => roleFilter === 'all' || e.role === roleFilter);
+      const dailyByType = {
+        OPEN: dayIdx.map(() => 0), MID: dayIdx.map(() => 0),
+        CLOSE: dayIdx.map(() => 0), PART: dayIdx.map(() => 0)
+      };
+
+      let totalHrs = 0, totalShifts = 0, khShifts = 0;
+      const rows = emps.map(emp => {
+        const plan = state.weeklyRoster[emp.id] || [];
+        const counts = { OPEN: 0, MID: 0, CLOSE: 0, PART: 0 };
+        let scheduledHrs = 0;
+        dayIdx.forEach((d, pos) => {
+          const code = plan[d] || 'OFF';
+          if (code === 'OFF') return;
+          if (shiftFilter !== 'all' && code !== shiftFilter) return;
+          const h = getShiftHrsByType(code);
+          if (counts[code] !== undefined) counts[code]++;
+          if (dailyByType[code]) dailyByType[code][pos] += h;
+          scheduledHrs += h;
+          totalHrs += h;
+          totalShifts++;
+          if (isKeyholder(emp.role)) khShifts++;
+        });
+        const scaledMax = Math.round(emp.maxWeeklyHrs * (dayIdx.length / 7));
+        const utilPct = scaledMax > 0 ? Math.round((scheduledHrs / scaledMax) * 100) : 0;
+        const status = utilPct > 100 ? 'Over' : (utilPct < 60 && shiftFilter === 'all' ? 'Under' : 'OK');
+        return { name: emp.name, role: emp.role, counts, scheduledHrs, maxHrs: scaledMax, utilPct, status };
+      });
+
+      const targetArr = dayIdx.map(d => (state.dailyForecast[d] && state.dailyForecast[d].targetC) || 0);
+      const totalTarget = targetArr.reduce((a, b) => a + b, 0);
+      const vtiPct = totalTarget > 0 ? ((totalHrs - totalTarget) / totalTarget) * 100 : 0;
+      const dailyRes = evaluateSchedule();
+      const ncPct = dailyRes.ncPct || 0;
+      const tol = state.config.vtiTolerance || 3;
+      const ncBud = state.config.ncBudgetPct || 12;
+
+      kpiEl.innerHTML = `
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Total Scheduled Hours</div><div class="text-2xl font-extrabold text-[#222422] tabular-nums mt-1">${totalHrs.toFixed(0)}h</div><div class="text-xs font-semibold text-[#5d6359] mt-1">vs Target C. ${totalTarget.toFixed(1)}h</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Average VTI%</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${Math.abs(vtiPct) <= tol ? 'text-[#065f46]' : 'text-[#92400e]'}">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#5d6359] mt-1">Tolerance ±${tol.toFixed(1)}%</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Active Shifts</div><div class="text-2xl font-extrabold text-[#222422] tabular-nums mt-1">${totalShifts}</div><div class="text-xs font-semibold text-[#5d6359] mt-1">${khShifts} keyholder shifts</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Daily NC% Share</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${ncPct <= ncBud ? 'text-[#065f46]' : 'text-[#9f1239]'}">${ncPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#5d6359] mt-1">Budget ≤ ${ncBud.toFixed(1)}%</div></div>
+      `;
+
+      // Render Chart.js graphs when Chart global is loaded & canvas exists
+      if (typeof Chart === 'function') {
+        const labels = dayIdx.map(d => dayName(d));
+        const sumArr = arr => arr.reduce((a, b) => a + b, 0);
+        const destroyIf = (k) => { if (_dashCharts[k]) { _dashCharts[k].destroy(); delete _dashCharts[k]; } };
+
+        const c1 = document.getElementById('dash-chart-daily');
+        if (c1 && typeof c1.getContext === 'function') {
+          destroyIf('daily');
+          _dashCharts.daily = new Chart(c1.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'OPEN', data: dailyByType.OPEN, backgroundColor: '#0f766e', stack: 'h', borderRadius: 4 },
+                { label: 'MID', data: dailyByType.MID, backgroundColor: '#b45309', stack: 'h', borderRadius: 4 },
+                { label: 'CLOSE', data: dailyByType.CLOSE, backgroundColor: '#3730a3', stack: 'h', borderRadius: 4 },
+                { label: 'PART', data: dailyByType.PART, backgroundColor: '#64748b', stack: 'h', borderRadius: 4 },
+                { label: 'Target C.', data: targetArr, type: 'line', borderColor: '#222422', borderWidth: 2, borderDash: [5,4], pointRadius: 3.5, pointBackgroundColor: '#fff', tension: 0.25 }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } } }
+          });
+        }
+
+        const c2 = document.getElementById('dash-chart-mix');
+        if (c2 && typeof c2.getContext === 'function') {
+          destroyIf('mix');
+          _dashCharts.mix = new Chart(c2.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: ['OPEN', 'MID', 'CLOSE', 'PART'],
+              datasets: [{ data: [sumArr(dailyByType.OPEN), sumArr(dailyByType.MID), sumArr(dailyByType.CLOSE), sumArr(dailyByType.PART)], backgroundColor: ['#0f766e', '#b45309', '#3730a3', '#64748b'], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '60%', plugins: { legend: { position: 'right' } } }
+          });
+        }
+
+        const c3 = document.getElementById('dash-chart-staff');
+        if (c3 && typeof c3.getContext === 'function') {
+          destroyIf('staff');
+          _dashCharts.staff = new Chart(c3.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: rows.map(r => `${r.name} (${r.role})`),
+              datasets: [
+                { label: 'Scheduled Hours', data: rows.map(r => r.scheduledHrs), backgroundColor: '#222422', borderRadius: 5 },
+                { label: 'Max Limit', data: rows.map(r => r.maxHrs), backgroundColor: '#d9ddd0', borderRadius: 5 }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: false, indexAxis: 'y', scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
+          });
+        }
+      }
+
+      // Sortable Staff Breakdown Table
+      const sorted = [...rows].sort((a, b) => {
+        const av = a[_dashSortCol], bv = b[_dashSortCol];
+        if (typeof av === 'string') return _dashSortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        return _dashSortDir === 'asc' ? av - bv : bv - av;
+      });
+      const arrIcon = col => _dashSortCol === col ? (_dashSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      const chipClr = { OPEN: 'bg-[#0f766e]', MID: 'bg-[#b45309]', CLOSE: 'bg-[#3730a3]', PART: 'bg-[#64748b]' };
+      tblEl.innerHTML = `
+        <table class="w-full min-w-[680px] border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-[#fafbf7] border-b border-[#e3e6da] text-left text-[#5d6359] text-xs font-bold">
+              <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('name')">Staff${arrIcon('name')}</th>
+              <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('role')">Role${arrIcon('role')}</th>
+              <th class="p-2.5">Shifts (OPEN / MID / CLOSE / PART)</th>
+              <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('scheduledHrs')">Hours${arrIcon('scheduledHrs')}</th>
+              <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('utilPct')">Utilization${arrIcon('utilPct')}</th>
+              <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('status')">Status${arrIcon('status')}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#eceee4]">
+            ${sorted.map(r => {
+              const chips = ['OPEN','MID','CLOSE','PART'].filter(k => r.counts[k] > 0).map(k => `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold text-white mr-1 ${chipClr[k]}">${k} ${r.counts[k]}</span>`).join('') || '—';
+              const stCls = r.status === 'Over' ? 'bg-[#fce9ec] text-[#9f1239]' : (r.status === 'Under' ? 'bg-[#fdf3dc] text-[#92400e]' : 'bg-[#e3f6ec] text-[#065f46]');
+              return `<tr class="hover:bg-[#fafbf7]">
+                <td class="p-2.5 font-bold text-[#222422]">${escapeHtml(r.name)}</td>
+                <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-xs font-bold ${ROLE_BADGE[r.role] || ROLE_BADGE.HL}">${r.role}</span></td>
+                <td class="p-2.5">${chips}</td>
+                <td class="p-2.5 font-bold tabular-nums">${r.scheduledHrs}h <span class="text-[#5d6359] font-normal">/ ${r.maxHrs}h</span></td>
+                <td class="p-2.5 font-bold tabular-nums">${r.utilPct}%</td>
+                <td class="p-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${stCls}">${r.status}</span></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
     function renderWeekly() {
@@ -2257,16 +2448,30 @@ function applyOptimizeOption(idx) {
   const opt = latestOptimizeOptions[idx];
   if (!opt || !Array.isArray(opt.shifts)) return;
   pushUndoSnapshot();
-  state.shifts = opt.shifts.map(s => clampShiftChildren({ ...s, ncBlocks: (s.ncBlocks || []).map(b => ({ ...b })) }));
+  state.shifts = opt.shifts.map((s, i) => {
+    const prev = state.shifts[i];
+    if (prev && prev.locked) return prev;
+    const changed = !prev || prev.start !== s.start || prev.end !== s.end || prev.breakStart !== s.breakStart;
+    return clampShiftChildren({ ...s, locked: false, aiAssigned: changed, ncBlocks: (s.ncBlocks || []).map(b => ({ ...b })) });
+  });
   saveState(); renderAll();
   closeOptimizeModal();
-  showToast(`ใช้แผน "${opt.label}" แล้ว`, 'ย้อนกลับ', undo);
+  showToast(`ใช้แผน "${opt.label}" แล้ว (คงกะที่ล็อกไว้)`, 'ย้อนกลับ', undo);
 }
 
 async function openOptimizeModal() {
   const modal = document.getElementById('optimize-modal');
   const listEl = document.getElementById('optimize-options-list');
   const engEl = document.getElementById('optimize-engine-label');
+  const baEl = document.getElementById('optimize-before-after');
+  const beforeRes = evaluateSchedule();
+  const lockedCount = state.shifts.filter(s => s.locked).length;
+  if (baEl) {
+    baEl.innerHTML = `<div class="rounded-2xl bg-[#f5f6f0] border border-[#e3e6da] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div><strong class="text-[#222422]">Before (แผนปัจจุบัน):</strong> หน้าร้าน <strong class="tabular-nums">${beforeRes.floorHrs.toFixed(1)}h</strong> • VTI <strong class="tabular-nums">${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%</strong> • NC <strong class="tabular-nums">${beforeRes.ncHrs.toFixed(1)}h</strong></div>
+      <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#d6dbce] font-bold text-[#222422]">Locked: ${lockedCount} / ${state.shifts.length} กะ</span>
+    </div>`;
+  }
   if (!modal || !listEl || !engEl) return autoBalanceVTI();
 
   modal.classList.remove('hidden');
@@ -2294,7 +2499,7 @@ async function openOptimizeModal() {
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm font-bold text-[#222422]">${escapeHtml(o.label)}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">After VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span><span class="text-[11px] font-semibold text-[#5d6359]">(จาก ${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%)</span>
             </div>
             <p class="text-xs text-[#5d6359]">${escapeHtml(o.summary)}</p>
             <div class="flex flex-wrap gap-3 text-xs font-semibold text-[#222422] tabular-nums pt-1">

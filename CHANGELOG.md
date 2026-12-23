@@ -7,6 +7,27 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [2.0.2] - 2026-12-24
+### Changed (Desktop Compact Density Mode)
+- Added `@media (min-width: 1024px)` Desktop Compact Density Tokens in `src/css/app.css` while preserving full `44px` touch targets on Mobile/Tablet (`< 1024px`).
+- Scaled desktop base typography (`13px`), folder tabs (`36px`), inputs/buttons (`30–32px`), KPI strips, Shift Editor cards, Coverage bars (`18px`), Weekly/Forecast table cells (`4px 6px`), and Dashboard charts (`195px` / `175px`) so managers can scan the overall view in one screen.
+- Bumped Service Worker cache to `lst-scheduler-v2-0-2`.
+
+## [2.0.1] - 2026-12-24
+### Changed
+- Enforced **`OPEN → MID → CLOSE`** display order across Daily Shift Editor cards, Gantt timeline rows, and schedule evaluation numbering via `getOrderedShifts()` (preserving original shift indices for edits/locks/undo).
+- Added unit test in `tests/core.test.js` verifying `OPEN > MID > CLOSE` ordering.
+- Bumped Service Worker cache to `lst-scheduler-v2-0-1`.
+
+## [2.0.0] - 2026-12-24
+### Added (Phase 3 — Decisional Smart Optimizer & Embedded Live Analytics Dashboard)
+- **Lock Shift (`locked`) & AI Badge (`aiAssigned`)**: Managers can lock preferred Daily shifts before running `Smart Optimizer` or `autoBalanceVTI()`, while unlocked shifts adjusted by AI show a clear `AI` badge (cleared on manual edit).
+- **Before vs. After Optimizer Preview**: `#optimize-modal` displays current VTI%, Floor Hrs, NC Hrs, and Locked count alongside each AI option's delta before applying.
+- **Embedded Live Analytics Dashboard (`Tab 4: Dashboard`)**: Integrated interactive Chart.js 4.5.1 dashboard directly into both Desktop Folder Tabs and Mobile Bottom Nav with live Period/Shift/Role filters, 4 KPI cards, 3 charts (Daily Hours vs Target C., Shift Mix Doughnut, Staff Hours vs Limit), and sortable Staff Roster Breakdown table.
+- Updated `api/optimize.js` to preserve `locked` shifts during optimization.
+- Added unit tests in `tests/core.test.js` covering Lock Shift, `autoBalanceVTI()` lock preservation, and Live Dashboard rendering.
+- Bumped Service Worker cache to `lst-scheduler-v2-0-0`.
+
 ## [1.5.0] - 2026-12-24
 ### Added (Phase 2 — Labor Rule Guardrails & Staff Availability)
 - **Rest Period Guardrail**: Detects tight `CLOSE → OPEN` consecutive-day turnarounds and highlights the offending cell in both Laptop Matrix and Mobile Daily Cards.

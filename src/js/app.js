@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.0.0 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.0 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -230,7 +230,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v1.0.0 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v1.2.0 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -1667,3 +1667,244 @@
     syncInputs();
     renderAll();
     updateUndoButtons();
+
+
+// =========================================================================
+// CLOUD SYNC MODULE (Vercel Serverless API + Upstash Redis, Offline-First)
+// =========================================================================
+const CLOUD_SYNC_CFG_KEY = 'lst_cloud_sync_cfg_v1';
+let cloudSyncCfg = { storeId: 'default', syncKey: '', autoSync: true, version: 0 };
+let cloudAvailable = false;
+let cloudSyncTimer = null;
+
+try {
+  const rawCfg = localStorage.getItem(CLOUD_SYNC_CFG_KEY);
+  if (rawCfg) cloudSyncCfg = Object.assign(cloudSyncCfg, JSON.parse(rawCfg));
+} catch (e) {}
+
+function saveCloudCfg() {
+  try { localStorage.setItem(CLOUD_SYNC_CFG_KEY, JSON.stringify(cloudSyncCfg)); } catch (e) {}
+}
+
+function setSyncStatus(mode, text) {
+  const dot = document.getElementById('cloud-sync-dot');
+  const lbl = document.getElementById('cloud-sync-label');
+  const mod = document.getElementById('sync-modal-status');
+  const colorMap = {
+    local: 'bg-[#9ca3af]',
+    syncing: 'bg-amber-500',
+    synced: 'bg-emerald-600',
+    conflict: 'bg-red-600'
+  };
+  if (dot) dot.className = `w-2 h-2 rounded-full shrink-0 ${colorMap[mode] || colorMap.local}`;
+  if (lbl) lbl.textContent = text;
+  if (mod) mod.textContent = text;
+}
+
+function cloudHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (cloudSyncCfg.syncKey) h['x-sync-key'] = cloudSyncCfg.syncKey;
+  return h;
+}
+
+function openSyncModal() {
+  const modal = document.getElementById('sync-modal');
+  if (!modal) return;
+  const sid = document.getElementById('sync-store-id');
+  const sky = document.getElementById('sync-key-input');
+  const aut = document.getElementById('sync-auto-toggle');
+  if (sid) sid.value = cloudSyncCfg.storeId || 'default';
+  if (sky) sky.value = cloudSyncCfg.syncKey || '';
+  if (aut) aut.checked = Boolean(cloudSyncCfg.autoSync);
+  modal.classList.remove('hidden');
+}
+
+function closeSyncModal() {
+  const sid = document.getElementById('sync-store-id');
+  const sky = document.getElementById('sync-key-input');
+  const aut = document.getElementById('sync-auto-toggle');
+  if (sid) cloudSyncCfg.storeId = (sid.value || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+  if (sky) cloudSyncCfg.syncKey = sky.value || '';
+  if (aut) cloudSyncCfg.autoSync = Boolean(aut.checked);
+  saveCloudCfg();
+  const modal = document.getElementById('sync-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function checkCloudHealth() {
+  if (typeof fetch !== 'function' || !/^https?:/.test(window.location.protocol || '')) {
+    cloudAvailable = false;
+    setSyncStatus('local', 'Local');
+    return;
+  }
+  try {
+    const r = await fetch('/api/health', { cache: 'no-store' });
+    if (!r.ok) { cloudAvailable = false; setSyncStatus('local', 'Local'); return; }
+    const d = await r.json();
+    cloudAvailable = d.mode === 'upstash';
+    setSyncStatus(cloudAvailable ? 'synced' : 'local', cloudAvailable ? 'Cloud Ready' : 'Local');
+  } catch (e) {
+    cloudAvailable = false;
+    setSyncStatus('local', 'Local');
+  }
+}
+
+async function pullFromCloud() {
+  const sid = document.getElementById('sync-store-id');
+  const sky = document.getElementById('sync-key-input');
+  if (sid) cloudSyncCfg.storeId = (sid.value || 'default').trim().toLowerCase() || 'default';
+  if (sky) cloudSyncCfg.syncKey = sky.value || '';
+  saveCloudCfg();
+  setSyncStatus('syncing', 'กำลังดึง...');
+  try {
+    const r = await fetch(`/api/state?storeId=${encodeURIComponent(cloudSyncCfg.storeId)}`, {
+      headers: cloudHeaders(),
+      cache: 'no-store'
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      setSyncStatus('conflict', d.error || 'ดึงข้อมูลไม่สำเร็จ');
+      showToast(d.error || 'ดึงข้อมูลไม่สำเร็จ');
+      return;
+    }
+    if (d.state) {
+      state = normalizeState(d.state);
+      cloudSyncCfg.version = Number(d.version) || 0;
+      saveCloudCfg();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      syncInputs(); renderAll();
+      setSyncStatus('synced', `Synced v${cloudSyncCfg.version}`);
+      showToast(`ดึงข้อมูลสาขา ${cloudSyncCfg.storeId} แล้ว`);
+    } else {
+      cloudSyncCfg.version = 0;
+      saveCloudCfg();
+      setSyncStatus('synced', 'ยังไม่มีข้อมูลบน Cloud');
+      showToast('ยังไม่มีข้อมูลสาขานี้บน Cloud');
+    }
+  } catch (e) {
+    setSyncStatus('local', 'Offline (Local)');
+  }
+}
+
+async function pushToCloud(force = false) {
+  const sid = document.getElementById('sync-store-id');
+  const sky = document.getElementById('sync-key-input');
+  if (sid && !document.getElementById('sync-modal').classList.contains('hidden')) {
+    cloudSyncCfg.storeId = (sid.value || 'default').trim().toLowerCase() || 'default';
+    if (sky) cloudSyncCfg.syncKey = sky.value || '';
+    saveCloudCfg();
+  }
+  setSyncStatus('syncing', 'กำลังซิงก์...');
+  try {
+    const r = await fetch('/api/state', {
+      method: 'PUT',
+      headers: cloudHeaders(),
+      body: JSON.stringify({
+        storeId: cloudSyncCfg.storeId,
+        expectedVersion: cloudSyncCfg.version,
+        force: Boolean(force),
+        state
+      })
+    });
+    const d = await r.json();
+    if (r.status === 409) {
+      setSyncStatus('conflict', 'มีข้อมูลใหม่กว่าบน Cloud');
+      showToast('ข้อมูลบน Cloud ใหม่กว่า กรุณากดดึงข้อมูลก่อน');
+      return;
+    }
+    if (!r.ok) {
+      setSyncStatus(r.status === 503 ? 'local' : 'conflict', r.status === 503 ? 'Local' : (d.error || 'Sync error'));
+      return;
+    }
+    cloudSyncCfg.version = Number(d.version) || 0;
+    saveCloudCfg();
+    setSyncStatus('synced', `Synced v${cloudSyncCfg.version}`);
+    if (force) showToast(`บันทึกขึ้น Cloud แล้ว (${cloudSyncCfg.storeId})`);
+  } catch (e) {
+    setSyncStatus('local', 'Offline (Local)');
+  }
+}
+
+// Wrap saveState to debounce auto-sync when Cloud DB is available
+const _origSaveState = saveState;
+saveState = function() {
+  _origSaveState();
+  if (cloudAvailable && cloudSyncCfg.autoSync) {
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => pushToCloud(false), 1200);
+  }
+};
+
+window.addEventListener('load', checkCloudHealth);
+
+
+// =========================================================================
+// SMART OPTIMIZER UI (POST /api/optimize -> OR-Tools CP-SAT or Fallback)
+// =========================================================================
+let latestOptimizeOptions = [];
+
+function closeOptimizeModal() {
+  const modal = document.getElementById('optimize-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function applyOptimizeOption(idx) {
+  const opt = latestOptimizeOptions[idx];
+  if (!opt || !Array.isArray(opt.shifts)) return;
+  pushUndoSnapshot();
+  state.shifts = opt.shifts.map(s => clampShiftChildren({ ...s, ncBlocks: (s.ncBlocks || []).map(b => ({ ...b })) }));
+  saveState(); renderAll();
+  closeOptimizeModal();
+  showToast(`ใช้แผน "${opt.label}" แล้ว`, 'ย้อนกลับ', undo);
+}
+
+async function openOptimizeModal() {
+  const modal = document.getElementById('optimize-modal');
+  const listEl = document.getElementById('optimize-options-list');
+  const engEl = document.getElementById('optimize-engine-label');
+  if (!modal || !listEl || !engEl) return autoBalanceVTI();
+
+  modal.classList.remove('hidden');
+  engEl.textContent = 'กำลังคำนวณ 3 แผนทางเลือก...';
+  listEl.innerHTML = '<div class="p-6 text-center text-sm text-[#5d6359]">กำลังเรียก Optimizer...</div>';
+
+  try {
+    const resp = await fetch('/api/optimize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config: state.config, wfm: state.wfm, shifts: state.shifts })
+    });
+    if (!resp.ok) throw new Error('API unavailable');
+    const data = await resp.json();
+    latestOptimizeOptions = data.options || [];
+    engEl.textContent = data.engine === 'ortools-cp-sat'
+      ? 'คำนวณโดย Google OR-Tools (CP-SAT Mathematical Optimizer)'
+      : 'คำนวณโดย Smart Heuristic Engine (ยังไม่ได้ตั้งค่า OPTIMIZER_URL)';
+    listEl.innerHTML = latestOptimizeOptions.map((o, i) => {
+      const m = o.metrics || {};
+      const vti = Number(m.vtiPct || 0);
+      const badgeCls = Math.abs(vti) <= 3 ? 'bg-[#e3f6ec] text-[#065f46]' : (vti > 3 ? 'bg-[#fdf3dc] text-[#92400e]' : 'bg-[#fce9ec] text-[#9f1239]');
+      return `
+        <div class="rounded-2xl border border-[#e3e6da] bg-[#fafbf7] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-[#222422]">${escapeHtml(o.label)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span>
+            </div>
+            <p class="text-xs text-[#5d6359]">${escapeHtml(o.summary)}</p>
+            <div class="flex flex-wrap gap-3 text-xs font-semibold text-[#222422] tabular-nums pt-1">
+              <span>หน้าร้าน ${Number(m.floorHrs || 0).toFixed(1)} ชม.</span>
+              <span>NC ${Number(m.ncHrs || 0).toFixed(1)} ชม.</span>
+              <span>Peak ชน: ${m.peakViolations || 0}</span>
+              <span>คนขาด: ${m.floorViolations || 0}</span>
+            </div>
+          </div>
+          <button type="button" onclick="applyOptimizeOption(${i})" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm font-bold whitespace-nowrap">ใช้แผนนี้</button>
+        </div>
+      `;
+    }).join('') || '<div class="p-4 text-sm text-[#5d6359]">ไม่พบแผนทางเลือก</div>';
+  } catch (e) {
+    engEl.textContent = 'ไม่สามารถเรียก /api/optimize ได้ — กดปุ่มด้านล่างเพื่อใช้ตัวจัดแบบด่วนในเครื่อง';
+    listEl.innerHTML = '<div class="p-4 rounded-xl bg-[#f2f3ec] text-sm text-[#222422]">ระบบยังทำงานแบบออฟไลน์หรือยังไม่ได้เชื่อม API</div>';
+  }
+}

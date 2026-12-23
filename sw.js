@@ -1,4 +1,4 @@
-const CACHE = 'lst-scheduler-v1-0-0';
+const CACHE = 'lst-scheduler-v1-2-0';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

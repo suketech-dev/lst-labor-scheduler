@@ -51,6 +51,10 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 0 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
               </button>
             </div>
+            <button type="button" id="cloud-sync-pill" onclick="openSyncModal()" class="px-3 min-h-[44px] rounded-full border border-[#e3e6da] bg-white hover:bg-[#f2f3ec] text-[#4e534a] text-xs font-bold flex items-center gap-1.5 shadow-sm transition" title="Cloud Sync">
+              <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-[#9ca3af] shrink-0"></span>
+              <span id="cloud-sync-label" class="hidden sm:inline">Local</span>
+            </button>
             <button type="button" onclick="exportFullCSV()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm font-bold flex items-center gap-2 shadow-[0_4px_12px_-4px_rgba(34,36,34,0.35)]">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span id="txt-export-btn" class="hidden sm:inline">ส่งออก Excel</span>
@@ -133,7 +137,7 @@
           <div id="txt-summary-label" class="text-xs font-bold uppercase tracking-wide text-[#5d6359]">สรุปเข้าใจง่ายของวันนี้</div>
           <p id="easy-summary-text" class="text-base sm:text-lg font-bold text-[#222422] mt-1">กำลังคำนวณตารางกะงาน...</p>
         </div>
-        <button type="button" onclick="autoBalanceVTI()" class="px-5 py-3 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm sm:text-base font-bold whitespace-nowrap no-print flex items-center justify-center gap-2 shadow-[0_4px_14px_-4px_rgba(34,36,34,0.35)]">
+        <button type="button" onclick="openOptimizeModal()" class="px-5 py-3 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm sm:text-base font-bold whitespace-nowrap no-print flex items-center justify-center gap-2 shadow-[0_4px_14px_-4px_rgba(34,36,34,0.35)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           <span id="txt-autobalance-btn">ช่วยจัดเวลาให้พอดีอัตโนมัติ</span>
         </button>
@@ -405,9 +409,58 @@
 
   <!-- Simple Footer Status -->
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.0.0 • บันทึกอัตโนมัติในเครื่อง</span>
+    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v1.2.0 • บันทึกอัตโนมัติในเครื่อง</span>
     <span id="status-bar-right" class="font-semibold text-[#5d6359] flex items-center gap-1.5">พร้อมใช้งาน</span>
   </footer>
+    </div>
+  </div>
+
+  <!-- Smart Optimizer Modal (OR-Tools CP-SAT / Heuristic Fallback) -->
+  <div id="optimize-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="optimize-modal-title">
+    <div class="bg-white rounded-2xl border border-[#e3e6da] shadow-2xl max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="optimize-modal-title" class="text-lg font-bold text-[#222422]">ช่วยจัดเวลาให้พอดี (Smart Optimizer)</h3>
+          <p id="optimize-engine-label" class="text-xs text-[#5d6359] mt-0.5">กำลังคำนวณแผนทางเลือก...</p>
+        </div>
+        <button type="button" onclick="closeOptimizeModal()" aria-label="ปิด" class="min-h-[44px] min-w-[44px] rounded-full bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] font-bold flex items-center justify-center">×</button>
+      </div>
+      <div id="optimize-options-list" class="space-y-3"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-[#e3e6da]">
+        <button type="button" onclick="closeOptimizeModal(); autoBalanceVTI();" class="px-4 py-2 min-h-[44px] rounded-full border border-[#e0e3d7] bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] text-xs font-bold">ใช้ตัวจัดแบบด่วนในเครื่อง</button>
+        <button type="button" onclick="closeOptimizeModal()" class="px-4 py-2 min-h-[44px] rounded-full bg-white border border-[#e3e6da] hover:bg-[#f2f3ec] text-[#222422] text-xs font-bold">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="bg-white rounded-2xl border border-[#e3e6da] shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="sync-modal-title" class="text-lg font-bold text-[#222422]">Cloud Sync (Laptop ↔ Mobile)</h3>
+          <p id="sync-modal-status" class="text-xs text-[#5d6359] mt-0.5">กำลังตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์...</p>
+        </div>
+        <button type="button" onclick="closeSyncModal()" aria-label="ปิด" class="min-h-[44px] min-w-[44px] rounded-full bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] font-bold flex items-center justify-center">×</button>
+      </div>
+      <div class="space-y-3">
+        <label class="block">
+          <span class="text-xs font-bold text-[#222422]">Store ID (รหัสสาขา เช่น little-walk)</span>
+          <input id="sync-store-id" type="text" placeholder="default" class="easy-input mt-1 w-full px-3.5 text-sm font-semibold" />
+        </label>
+        <label class="block">
+          <span class="text-xs font-bold text-[#222422]">Sync Key (ถ้าตั้ง SYNC_SECRET บน Vercel)</span>
+          <input id="sync-key-input" type="password" placeholder="เว้นว่างได้หากไม่ได้ตั้งรหัส" class="easy-input mt-1 w-full px-3.5 text-sm" />
+        </label>
+        <label class="flex items-center gap-2.5 text-sm font-semibold text-[#222422] cursor-pointer">
+          <input id="sync-auto-toggle" type="checkbox" class="w-4 h-4 accent-[#222422]" />
+          <span>บันทึกขึ้น Cloud อัตโนมัติเมื่อแก้ไข</span>
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button type="button" onclick="pullFromCloud()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#e0e3d7] bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] text-sm font-bold">ดึงจาก Cloud</button>
+        <button type="button" onclick="pushToCloud(true)" class="px-4 py-2.5 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm font-bold">บันทึกขึ้น Cloud</button>
+      </div>
     </div>
   </div>
 

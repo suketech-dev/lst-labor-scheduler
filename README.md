@@ -1,31 +1,36 @@
-# Store Labor Scheduling Tool — v1.0.0 (Modular Web App)
+# Store Labor Scheduling Tool — v1.1.0 (Full-Stack on Vercel)
 
-Web Application จัดตารางกะงานหน้าร้าน รองรับทั้ง **Laptop และ Mobile** พร้อม PWA และ deploy บน **Vercel** ได้ทันที
+Web Application จัดตารางกะงานหน้าร้าน รองรับทั้ง **Laptop และ Mobile** พร้อม **Cloud Sync** ผ่าน Vercel Serverless Functions + Upstash Redis (และทำงานแบบ Offline-first ผ่าน `localStorage`)
 
 ## โครงสร้างโปรเจกต์
 ```text
 lst_labor_scheduler_webapp/
-├── index.html              # Semantic HTML shell
+├── api/
+│   ├── health.js           # GET /api/health
+│   └── state.js            # GET/PUT /api/state (Upstash Redis + optimistic lock)
 ├── src/
-│   ├── css/app.css         # Sage-Ivory design tokens, responsive & print styles
-│   └── js/app.js           # Formulas, state, Undo/Redo, two-way sync, rendering
+│   ├── css/app.css         # Sage-Ivory design system
+│   └── js/app.js           # Core logic + Cloud Sync module
 ├── tests/
-│   └── core.test.js        # Automated regression tests (Node.js)
-├── manifest.webmanifest    # PWA config (Add to Home Screen)
-├── sw.js                   # Service Worker (offline caching)
-├── vercel.json             # Vercel headers & cleanUrls
-├── package.json            # Scripts: dev, test, deploy
-├── CHANGELOG.md
-└── README.md
+│   ├── core.test.js        # Formula & UI sync tests
+│   └── api.test.js         # Serverless API tests (mocked Redis)
+├── index.html
+├── manifest.webmanifest
+├── sw.js                   # Offline cache (bypasses /api/*)
+├── vercel.json
+├── .env.example
+└── package.json
 ```
 
-## คำสั่งใช้งานบนเครื่อง
+## ตั้งค่า Cloud Database บน Vercel (ฟรี, ~1 นาที)
+1. ไปที่โปรเจกต์บน Vercel → แท็บ **Storage** → **Create Database** → เลือก **Upstash Redis** (หรือเชื่อมจาก [console.upstash.com](https://console.upstash.com))
+2. ระบบจะใส่ `UPSTASH_REDIS_REST_URL` และ `UPSTASH_REDIS_REST_TOKEN` ให้ใน Environment Variables อัตโนมัติ
+3. *(แนะนำ)* เพิ่ม `SYNC_SECRET` เป็นรหัสผ่านกลางใน **Settings → Environment Variables** แล้ว **Redeploy**
+4. เปิดแอป → กดปุ่มสถานะ **Cloud / Local** มุมขวาบน → ใส่ `Store ID` และ `Sync Key` เดียวกันทั้ง Laptop และมือถือ เพื่อซิงก์ข้อมูลข้ามเครื่อง
+
+## คำสั่งทดสอบ & Deploy
 ```bash
-npm test      # รันชุดทดสอบสูตรคำนวณและการซิงก์ข้อมูล
-npm run dev   # เปิดเซิร์ฟเวอร์พัฒนาที่ http://localhost:3000
-npm run deploy # Deploy ขึ้น Vercel production
+npm test      # รันทั้ง tests/core.test.js และ tests/api.test.js
+npm run dev   # รัน Vercel dev server พร้อม /api/*
+npm run deploy
 ```
-
-## Deploy บน Vercel
-- **วิธี CLI:** แตกไฟล์ `.zip` → รัน `npx vercel login` → `npx vercel --prod`
-- **วิธี GitHub:** อัปขึ้น GitHub repository → Import ที่ [vercel.com/new](https://vercel.com/new) (Framework Preset: `Other`, Build Command: เว้นว่าง, Output Directory: `.`)

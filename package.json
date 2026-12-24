@@ -1,11 +1,33 @@
 {
   "name": "lst-labor-scheduler-webapp",
-  "version": "3.2.0",
+  "version": "6.0.0",
   "private": true,
-  "description": "Full-Stack Store Labor Scheduling Tool (Vercel Serverless API + Upstash Redis)",
+  "description": "Full-Stack Store Labor Scheduling Tool (Vite + React + TypeScript + Compiled Tailwind + Vercel API + OR-Tools CP-SAT)",
   "scripts": {
-    "dev": "npx vercel dev",
-    "test": "node tests/core.test.js && node tests/api.test.js",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:singlefile": "tsc --noEmit && vite build --mode singlefile",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && node tests/api.test.js",
     "deploy": "npx vercel --prod"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.4",
+    "lucide-react": "^0.453.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.8",
+    "vite-plugin-singlefile": "^2.0.3",
+    "vitest": "^2.1.3"
   }
 }

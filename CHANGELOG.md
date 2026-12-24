@@ -1,3 +1,11 @@
+## [6.0.0] - 2026-12-24
+### Changed — Frontend Migration to Vite + React + TypeScript + Compiled Tailwind CSS
+- Migrated Frontend from Zero-Build Vanilla HTML/JS + Tailwind CDN to **Vite 5 + React 18 + TypeScript 5 + Compiled Tailwind CSS 3 (PostCSS)** for production-ready tree-shaken builds with zero runtime CDN overhead.
+- Modularized codebase into typed domain engine (`src/domain/wfmEngine.ts`), TypeScript models (`src/types/wfm.ts`), API service (`src/services/api.ts`), and React views (`TopNav`, `DailyView`, `WeeklyView`, `ForecastView`, `DashboardView`, `SettingsView`, `Modals`).
+- Preserved **Linear / Notion Pure-White Minimal (Schedule-First)** design system, **0 hardcoded hex colors** in UI components, Dark/Light mode toggle, `inert` + `aria-hidden` modal lock, offline banner, and Pure KPI WFM (Zero Cost/Wage/Baht).
+- Added Vitest unit tests (`tests/wfmEngine.test.ts`) alongside existing Vercel API tests (`tests/api.test.js`) and Python OR-Tools CP-SAT tests (`optimizer/test_solver.py`).
+- Configured `vercel.json` for native Vite production builds (`dist/`).
+
 ## [1.2.5] - 2026-12-24
 ### Changed
 - **Laptop proportions**: Converted Step 2 Shift Editor list into a balanced 2-column grid on `xl:` (`grid-cols-1 xl:grid-cols-2 gap-3 items-start`) to cut vertical scroll in half on 1280px–1440px laptops.
@@ -6,6 +14,24 @@
 - Compacted summary banner and Step 1 input grid spacing for better above-the-fold density on laptops.
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
+
+## [5.0.0] - 2026-12-24
+### Linear / Notion Pure-White Minimal Redesign (Schedule-First)
+- **Schedule-First Visual Hierarchy**: Elevated the 30-Min Shift Schedule & Coverage Grid as the primary hero centerpiece directly below the slim title bar, with taller `28px` calm Notion-pastel Gantt bars (`OPEN` sage, `MID` sand-amber, `CLOSE` lavender) and inline WFM driver controls attached cleanly in its footer.
+- **Pure-White Minimal Aesthetic**: Switched to pure white (`#ffffff`) and warm alabaster (`#f7f7f5`) surfaces, whisper-thin `#e9e9e7` hairlines, monochrome ink `#191919` Primary CTAs, and an ultra-slim single-row top navigation bar (with Linear Dark `#111113` toggle).
+- **Full 5-Point UI Checklist Compliance**: Zero hardcoded hex in `index.html` and `src/js/app.js`, `>= 11px` type floor, `>= 44px` mobile touch targets, 3-button mobile top bar (`360px` safe), modal `inert` background lock, and live Offline Banner.
+
+## [4.1.0] - 2026-12-24
+### GitHub Dark Obsidian Studio Craft Upgrade
+- **GitHub Dark Default (`#0d1117` / `#161b22`)**: Switched default theme to GitHub's iconic Dark Obsidian aesthetic with subtle top atmospheric glow, crisp `#30363d` hairline borders, and instant Light Mode toggle.
+- **De-Cluttered 3-Group Header & Unified Hero Row**: Consolidated 6 separate header utility boxes into one sleek ghost pill, and merged Page Title + Day Segmented Picker + Primary CTAs into a single balanced hero row.
+- **Tinted GitHub-Label Gantt Tiles**: Replaced harsh solid blocks with refined translucent bordered pills (`OPEN` emerald, `MID` amber, `CLOSE` violet) and ultra-quiet empty slots.
+
+## [4.0.0] - 2026-12-24
+### Ground-Up Redesign — GitHub Primer Design System (Light & Dark)
+- **GitHub Repo Header & UnderlineNav**: Replaced left sidebar with GitHub's iconic global repository header (`suketech-dev / lst-labor-scheduler`), `Pure KPI` label, compact KPI Health Activity Ring button, and 5-tab UnderlineNav bar with coral-orange active indicator and Counter badges.
+- **Primer Box Architecture**: Rebuilt control bar, 5-KPI metric row, 30-Min Contribution-style coverage grid, and `OPEN -> MID -> CLOSE` shift cards using Primer `1px` bordered boxes (`--border`), shaded `Box-header` strips (`--surface-2`), monospace tabular data, and GitHub Green (`#1f883d` / `#238636`) primary CTAs.
+- **Full 5-Point UI Checklist Compliance**: Zero hardcoded hex colors in `index.html` and `src/js/app.js`, native Light (`#ffffff`/`#f6f8fa`) & Dark (`#0d1117`/`#161b22`) mode toggle, `>= 11px` type floor, `>= 44px` mobile touch targets, 3-button mobile top bar for `360px` safety, modal `inert` background lock, and live Offline Banner.
 
 ## [3.2.0] - 2026-12-24
 ### Semantic Design Token Architecture & 5-Point UI Checklist Compliance

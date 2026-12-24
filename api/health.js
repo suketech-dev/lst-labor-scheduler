@@ -9,7 +9,7 @@ module.exports = function handler(req, res) {
   );
   return res.status(200).json({
     ok: true,
-    version: '3.2.0',
+    version: '6.0.0',
     mode: hasDb ? 'upstash' : 'unconfigured',
     authRequired: Boolean(process.env.SYNC_SECRET)
   });

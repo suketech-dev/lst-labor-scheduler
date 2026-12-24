@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from solver import optimize_schedule
 
-app = FastAPI(title="LST Labor Scheduler Optimizer", version="3.2.0")
+app = FastAPI(title="LST Labor Scheduler Optimizer", version="6.0.0")
 
 allowed_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 app.add_middleware(
@@ -39,7 +39,7 @@ def _check_auth(x_optimizer_key: Optional[str]) -> None:
 
 @app.get("/health")
 def health() -> Dict[str, Any]:
-    return {"ok": True, "engine": "ortools-cp-sat", "version": "3.2.0"}
+    return {"ok": True, "engine": "ortools-cp-sat", "version": "6.0.0"}
 
 
 @app.post("/optimize")

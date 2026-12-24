@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v2.1.1 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v2.1.2 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -232,7 +232,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v2.1.1 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v2.1.2 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -740,14 +740,42 @@
       }
     });
 
+    let lastFocusedBeforeModal = null;
+    function getActiveModal() {
+      for (const id of ['confirm-modal', 'sync-modal', 'optimize-modal']) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) return el;
+      }
+      return null;
+    }
+    function saveFocusForModal(modalEl) {
+      if (document.activeElement && document.activeElement !== document.body) {
+        lastFocusedBeforeModal = document.activeElement;
+      }
+      if (modalEl && typeof modalEl.querySelector === 'function') {
+        const firstFocusable = modalEl.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (firstFocusable && typeof firstFocusable.focus === 'function') firstFocusable.focus();
+      }
+    }
+    function restoreFocusAfterModal() {
+      const prev = lastFocusedBeforeModal;
+      lastFocusedBeforeModal = null;
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    }
     function openConfirmModal(title, message, onConfirm) {
       pendingConfirmAction = onConfirm;
       document.getElementById('confirm-modal-title').textContent = title;
       document.getElementById('confirm-modal-msg').textContent = message;
-      document.getElementById('confirm-modal').classList.remove('hidden');
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      saveFocusForModal(modal);
       document.getElementById('confirm-modal-ok').focus();
     }
-    function closeConfirmModal() { pendingConfirmAction = null; document.getElementById('confirm-modal').classList.add('hidden'); }
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      restoreFocusAfterModal();
+    }
     function executeConfirmModal() { const fn = pendingConfirmAction; closeConfirmModal(); if (typeof fn === 'function') fn(); }
     function toggleBannerDetails() { bannerExpanded = !bannerExpanded; renderDailyMetrics(); }
 
@@ -757,6 +785,17 @@
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
         return;
+      }
+      if (e.key === 'Tab') {
+        const activeModal = getActiveModal();
+        if (activeModal && typeof activeModal.querySelectorAll === 'function') {
+          const focusables = Array.from(activeModal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'));
+          if (focusables.length > 0) {
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+          }
+        }
       }
       if (e.key === 'Escape') {
         const confirmM = document.getElementById('confirm-modal');
@@ -1464,7 +1503,7 @@
 
     
     // =========================================================================
-    // PHASE 1 (v2.1.1): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
+    // PHASE 1 (v2.1.2): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
     // =========================================================================
     let weeklyRoleFilter = 'ALL';
     let weeklyClipboardShift = null;
@@ -1611,7 +1650,7 @@
                 ${state.employees.map(e => `<option value="${escapeHtml(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.role})</option>`).join('')}
               </select>
             </label>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#eceee4] text-xs font-bold">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#e5e5ea] text-xs font-bold">
               <span class="px-2.5 py-1 rounded-full border ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
               <span class="tabular-nums ${over ? 'text-[#9f1239]' : 'text-[#1c1c1e]'}">รวม ${totalHrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')} • ทำงาน ${workDays} วัน</span>
             </div>
@@ -1691,7 +1730,7 @@
 
     
     // =========================================================================
-    // PHASE 2 (v2.1.1): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
+    // PHASE 2 (v2.1.2): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
     // =========================================================================
     function getEmpUnavailable(empId) {
       if (!state.weeklyUnavailable || typeof state.weeklyUnavailable !== 'object') state.weeklyUnavailable = {};
@@ -1819,7 +1858,7 @@
             return `<button type="button" onclick="toggleWeeklyUnavailable('${escapeHtml(emp.id)}',${dIdx})" aria-pressed="${isU}" title="${isU ? 'ลา/ไม่สะดวก (กดเพื่อยกเลิก)' : 'กดเพื่อระบุวันลา/ไม่สะดวก'}" class="min-h-[40px] rounded-xl border text-xs font-bold transition ${cls}">${dayName(dIdx)}${isU ? ' ×' : ''}</button>`;
           }).join('');
           return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#eceee4] last:border-b-0 last:pb-0">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#e5e5ea] last:border-b-0 last:pb-0">
               <div class="flex items-center gap-2 min-w-[160px]">
                 <span class="text-xs sm:text-sm font-bold text-[#1c1c1e] truncate">${escapeHtml(emp.name)}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
@@ -1838,7 +1877,7 @@
 
     
     // =========================================================================
-    // PHASE 3 (v2.1.1): LOCK SHIFT, AI BADGE & LIVE ANALYTICS DASHBOARD
+    // PHASE 3 (v2.1.2): LOCK SHIFT, AI BADGE & LIVE ANALYTICS DASHBOARD
     // =========================================================================
     function toggleShiftLock(idx) {
       const s = state.shifts[idx]; if (!s) return;
@@ -1987,7 +2026,7 @@
               <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('status')">Status${arrIcon('status')}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-[#eceee4]">
+          <tbody class="divide-y divide-[#e5e5ea]">
             ${sorted.map(r => {
               const chips = ['OPEN','MID','CLOSE','PART'].filter(k => r.counts[k] > 0).map(k => `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold text-white mr-1 ${chipClr[k]}">${k} ${r.counts[k]}</span>`).join('') || '—';
               const stCls = r.status === 'Over' ? 'bg-[#fce9ec] text-[#9f1239]' : (r.status === 'Under' ? 'bg-[#fdf3dc] text-[#92400e]' : 'bg-[#e3f6ec] text-[#065f46]');
@@ -2305,6 +2344,7 @@ function openSyncModal() {
   if (sky) sky.value = cloudSyncCfg.syncKey || '';
   if (aut) aut.checked = Boolean(cloudSyncCfg.autoSync);
   modal.classList.remove('hidden');
+  saveFocusForModal(modal);
 }
 
 function closeSyncModal() {
@@ -2452,6 +2492,7 @@ let latestOptimizeOptions = [];
 function closeOptimizeModal() {
   const modal = document.getElementById('optimize-modal');
   if (modal) modal.classList.add('hidden');
+  restoreFocusAfterModal();
 }
 
 function applyOptimizeOption(idx) {
@@ -2485,6 +2526,7 @@ async function openOptimizeModal() {
   if (!modal || !listEl || !engEl) return autoBalanceVTI();
 
   modal.classList.remove('hidden');
+  saveFocusForModal(modal);
   engEl.textContent = 'กำลังคำนวณ 3 แผนทางเลือก...';
   listEl.innerHTML = '<div class="p-6 text-center text-sm text-[#6c6c70]">กำลังเรียก Optimizer...</div>';
 
@@ -2519,7 +2561,7 @@ async function openOptimizeModal() {
               <span>คนขาด: ${m.floorViolations || 0}</span>
             </div>
           </div>
-          <button type="button" onclick="applyOptimizeOption(${i})" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold whitespace-nowrap">ใช้แผนนี้</button>
+          <button type="button" onclick="applyOptimizeOption(${i})" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-sm font-bold whitespace-nowrap">ใช้แผนนี้</button>
         </div>
       `;
     }).join('') || '<div class="p-4 text-sm text-[#6c6c70]">ไม่พบแผนทางเลือก</div>';

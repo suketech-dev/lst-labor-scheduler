@@ -124,6 +124,27 @@
       color: var(--ink-muted);
     }
 
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 12px;
+      z-index: 100;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background-color: var(--ios-blue);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35);
+      transition: top 0.15s ease;
+    }
+    .skip-link:focus {
+      top: 12px;
+      outline: 2.5px solid #1c1c1e;
+      outline-offset: 2px;
+    }
+
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
     /* iOS Inset Grouped Cards */

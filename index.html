@@ -16,11 +16,10 @@
   <link rel="stylesheet" href="./src/css/app.css" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
 </head>
 <body class="min-h-screen antialiased body-safe-pb">
+  <a href="#main-workspace" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- ==================== APP SHELL (Left Rail + Main Workspace) ==================== -->
   <div class="app-shell max-w-[1440px] mx-auto border-x-0 sm:border-x overflow-hidden flex min-h-screen">
@@ -48,11 +47,11 @@
           <div class="flex items-center gap-2 shrink-0">
             <!-- Undo / Redo grouped pill (clean Lucide undo-2 / redo-2 icons) -->
             <div class="hidden sm:inline-flex items-center h-[44px] rounded-full bg-white border border-[#d1d1d6] shadow-sm p-1 gap-0.5" role="group" aria-label="Undo and Redo">
-              <button type="button" id="btn-undo" onclick="undo()" disabled aria-label="ย้อนกลับ (Ctrl+Z)" title="ย้อนกลับ (Ctrl+Z)" class="h-full px-3 min-w-[40px] rounded-full flex items-center justify-center text-[#1c1c1e] hover:bg-[#f2f2f7] disabled:text-[#adb3a7] disabled:hover:bg-transparent disabled:cursor-not-allowed transition">
+              <button type="button" id="btn-undo" onclick="undo()" disabled aria-label="ย้อนกลับ (Ctrl+Z)" title="ย้อนกลับ (Ctrl+Z)" class="h-full px-3 min-w-[40px] rounded-full flex items-center justify-center text-[#1c1c1e] hover:bg-[#f2f2f7] disabled:text-[#c7c7cc] disabled:hover:bg-transparent disabled:cursor-not-allowed transition">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
               </button>
               <span class="w-px h-5 bg-[#e5e5ea]" aria-hidden="true"></span>
-              <button type="button" id="btn-redo" onclick="redo()" disabled aria-label="ทำซ้ำ (Ctrl+Shift+Z)" title="ทำซ้ำ (Ctrl+Shift+Z)" class="h-full px-3 min-w-[40px] rounded-full flex items-center justify-center text-[#1c1c1e] hover:bg-[#f2f2f7] disabled:text-[#adb3a7] disabled:hover:bg-transparent disabled:cursor-not-allowed transition">
+              <button type="button" id="btn-redo" onclick="redo()" disabled aria-label="ทำซ้ำ (Ctrl+Shift+Z)" title="ทำซ้ำ (Ctrl+Shift+Z)" class="h-full px-3 min-w-[40px] rounded-full flex items-center justify-center text-[#1c1c1e] hover:bg-[#f2f2f7] disabled:text-[#c7c7cc] disabled:hover:bg-transparent disabled:cursor-not-allowed transition">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
               </button>
             </div>
@@ -136,7 +135,7 @@
   </div>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <div class="w-full px-3 sm:px-5 py-3.5 sm:py-4 space-y-4 flex-1">
+  <div id="main-workspace" tabindex="-1" class="w-full px-3 sm:px-5 py-3.5 sm:py-4 space-y-4 flex-1 focus:outline-none">
 
     <!-- ==================== TAB 1: DAILY ==================== -->
     <main id="view-daily" role="tabpanel" aria-labelledby="tab-btn-daily" class="space-y-4">
@@ -152,7 +151,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span>Smart Optimizer</span>
           </button>
-          <button type="button" onclick="autoBalanceVTI()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 shadow-[0_4px_14px_-4px_rgba(34,36,34,0.35)]">
+          <button type="button" onclick="autoBalanceVTI()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 shadow-[0_4px_14px_-4px_rgba(34,36,34,0.35)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           <span id="txt-autobalance-btn">ช่วยจัดเวลาให้พอดีอัตโนมัติ</span>
         </button>
@@ -219,7 +218,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <button type="button" id="btn-toggle-all-shifts" onclick="toggleAllShiftCards()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#d1d1d6] bg-[#f2f2f7] hover:bg-[#e7e9df] text-[#1c1c1e] text-sm font-semibold transition">พับทั้งหมด</button>
-            <button type="button" onclick="addShift()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+            <button type="button" onclick="addShift()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span id="txt-add-shift-btn">เพิ่มพนักงานอีก 1 คน</span>
             </button>
@@ -261,10 +260,10 @@
     <main id="view-weekly" role="tabpanel" aria-labelledby="tab-btn-weekly" class="hidden space-y-5">
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="weekly-kpi-grid"></section>
 
-      <!-- Phase 2 (v2.1.1): Labor Rule Guardrails Banner (Rest Period, 0 OFF, Leave/Unavailability) -->
+      <!-- Phase 2 (v2.1.2): Labor Rule Guardrails Banner (Rest Period, 0 OFF, Leave/Unavailability) -->
       <section id="weekly-guardrails-banner" class="rounded-2xl border px-4 py-3 text-xs sm:text-sm transition"></section>
 
-      <!-- Phase 2 (v2.1.1): Collapsible Staff Availability / Leave Setup -->
+      <!-- Phase 2 (v2.1.2): Collapsible Staff Availability / Leave Setup -->
       <details id="weekly-availability-details" class="card overflow-hidden no-print">
         <summary class="px-4 sm:px-5 py-3 bg-[#ffffff] hover:bg-[#f2f2f7] cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-[#1c1c1e]">
           <span class="flex items-center gap-2">
@@ -282,7 +281,7 @@
             <h2 id="txt-weekly-title" class="text-base sm:text-lg font-bold text-zinc-900">ตารางกะงานทั้งสัปดาห์ (จันทร์–อาทิตย์)</h2>
             <p id="txt-weekly-desc" class="text-xs sm:text-sm text-zinc-600">เลือกกะเช้า กะบ่าย หรือวันหยุดของพนักงานแต่ละคนได้เลย</p>
           </div>
-          <button type="button" onclick="addEmployee()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold transition no-print flex items-center gap-1.5 shadow-sm">
+          <button type="button" onclick="addEmployee()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-sm font-bold transition no-print flex items-center gap-1.5 shadow-sm">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span id="txt-add-emp-btn">เพิ่มรายชื่อพนักงาน</span>
           </button>
@@ -293,11 +292,11 @@
           <select id="scenario-select" aria-label="Select scenario" class="easy-input px-3 text-sm font-semibold w-full sm:w-auto sm:min-w-[160px]"></select>
           <button type="button" id="txt-sc-load-btn" onclick="loadScenario()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#d1d1d6] bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-sm font-bold">เปิดดูแผนนี้</button>
           <input id="scenario-name" type="text" placeholder="ตั้งชื่อแผนใหม่..." class="easy-input px-3 text-sm w-full sm:w-auto sm:min-w-[160px]" />
-          <button type="button" id="txt-sc-save-btn" onclick="saveScenario()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold shadow-sm">บันทึกแผน</button>
+          <button type="button" id="txt-sc-save-btn" onclick="saveScenario()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-sm font-bold shadow-sm">บันทึกแผน</button>
           <button type="button" id="txt-sc-del-btn" onclick="requestDeleteScenario()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#e5e5ea] bg-[#f2f2f7] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#1c1c1e] text-sm font-bold">ลบแผน</button>
         </div>
 
-        <!-- Phase 1 (v2.1.1): Laptop Role Filter + Keyboard Shortcuts Bar -->
+        <!-- Phase 1 (v2.1.2): Laptop Role Filter + Keyboard Shortcuts Bar -->
         <div class="hidden md:flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 bg-[#ffffff] border-b border-[#e5e5ea] no-print">
           <div id="weekly-role-filters" role="group" aria-label="Filter weekly roster by role" class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-bold text-[#6c6c70] mr-1">กรองตำแหน่ง:</span>
@@ -318,7 +317,7 @@
           </div>
         </div>
 
-        <!-- Phase 1 (v2.1.1): Mobile Adaptive Daily Card View + My Shift View (< 768px) -->
+        <!-- Phase 1 (v2.1.2): Mobile Adaptive Daily Card View + My Shift View (< 768px) -->
         <div id="weekly-mobile-view" class="md:hidden p-3 space-y-3 bg-[#f2f2f7]/70"></div>
 
         <!-- Laptop/Tablet Matrix Grid (>= 768px) -->
@@ -340,7 +339,7 @@
           </div>
           <div class="flex flex-wrap gap-2 no-print">
             <button type="button" id="txt-fc-sample-btn" onclick="loadSampleReportWeek()" class="px-4 py-2.5 min-h-[44px] rounded-full border border-[#d1d1d6] bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-sm font-bold">ใส่ตัวเลขตัวอย่าง</button>
-            <button type="button" id="txt-fc-calc-btn" onclick="calcAllForecast()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold shadow-sm">คำนวณให้ครบทั้ง 7 วัน</button>
+            <button type="button" id="txt-fc-calc-btn" onclick="calcAllForecast()" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-sm font-bold shadow-sm">คำนวณให้ครบทั้ง 7 วัน</button>
           </div>
         </div>
 
@@ -386,7 +385,7 @@
     </main>
 
     
-    <!-- ==================== TAB 4: LIVE ANALYTICS DASHBOARD (v2.1.1) ==================== -->
+    <!-- ==================== TAB 4: LIVE ANALYTICS DASHBOARD (v2.1.2) ==================== -->
     <main id="view-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard" class="hidden space-y-4">
       <section class="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -524,7 +523,7 @@
 
   <!-- Simple Footer Status -->
   <footer class="w-full px-3 sm:px-5 pb-6 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6c6c70]">
-    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v2.1.1 • บันทึกอัตโนมัติในเครื่อง</span>
+    <span id="txt-footer-left">โปรแกรมจัดตารางกะงานหน้าร้าน v2.1.2 • บันทึกอัตโนมัติในเครื่อง</span>
     <span id="status-bar-right" class="font-semibold text-[#6c6c70] flex items-center gap-1.5">พร้อมใช้งาน</span>
   </footer>
     </div>
@@ -584,7 +583,7 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
     </span>
     <span id="toast-msg" class="text-sm font-bold text-[#1c1c1e]"></span>
-    <button type="button" id="toast-action" onclick="executeToastAction()" class="hidden px-3 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e4e7dc] text-[#1c1c1e] text-xs font-bold transition shrink-0">ย้อนกลับ</button>
+    <button type="button" id="toast-action" onclick="executeToastAction()" class="hidden px-3 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-bold transition shrink-0">ย้อนกลับ</button>
   </div>
 
 <!-- Cloud Sync Modal -->
@@ -623,7 +622,7 @@
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
       <button type="button" onclick="pullFromCloud()" class="px-4 min-h-[44px] rounded-full border border-[#d1d1d6] bg-white hover:bg-[#f2f2f7] text-sm font-semibold text-[#1c1c1e]">ดึงข้อมูล</button>
-      <button type="button" onclick="pushToCloud(true)" class="px-5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-sm font-bold text-white">บันทึกขึ้น Cloud</button>
+      <button type="button" onclick="pushToCloud(true)" class="px-5 min-h-[44px] rounded-full bg-[#007aff] hover:bg-[#0066d6] text-sm font-bold text-white">บันทึกขึ้น Cloud</button>
     </div>
   </div>
 </div>
@@ -631,7 +630,7 @@
 <!-- Smart Optimizer Modal -->
 <div id="optimize-modal" role="dialog" aria-modal="true" aria-label="Smart Schedule Optimizer" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target===this) closeOptimizeModal()">
   <div class="bg-white border border-[#e5e5ea] rounded-[20px] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-    <div class="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-[#eceee4]">
+    <div class="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-[#e5e5ea]">
       <div>
         <h2 class="text-lg font-bold text-[#1c1c1e]">Smart Optimizer (3 แผนทางเลือก)</h2>
         <p id="optimize-engine-label" class="text-xs text-[#6c6c70] mt-0.5">กำลังคำนวณ 3 แผนทางเลือก...</p>
@@ -642,9 +641,9 @@
     </div>
     <div id="optimize-before-after" class="px-5 sm:px-6 pt-4"></div>
     <div id="optimize-options-list" class="p-5 sm:p-6 space-y-3 overflow-y-auto flex-1"></div>
-    <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 border-t border-[#eceee4] bg-[#ffffff] rounded-b-[24px]">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 border-t border-[#e5e5ea] bg-[#ffffff] rounded-b-[24px]">
       <button type="button" onclick="closeOptimizeModal(); autoBalanceVTI();" class="px-4 min-h-[44px] rounded-full border border-[#d1d1d6] bg-white hover:bg-[#f2f2f7] text-xs font-semibold text-[#1c1c1e]">ใช้ตัวจัดแบบด่วนในเครื่อง</button>
-      <button type="button" onclick="closeOptimizeModal()" class="px-5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-sm font-bold text-white">ปิด</button>
+      <button type="button" onclick="closeOptimizeModal()" class="px-5 min-h-[44px] rounded-full bg-[#e5e5ea] hover:bg-[#d1d1d6] text-sm font-semibold text-[#1c1c1e]">ปิด</button>
     </div>
   </div>
 </div>

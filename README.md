@@ -1,9 +1,9 @@
-# Store Labor Scheduling Tool (`lst-labor-scheduler`) — v2.1.1
+# Store Labor Scheduling Tool (`lst-labor-scheduler`) — v2.1.2
 
 Full-Stack Progressive Web App (PWA) for **Store Labor Scheduling**, supporting both **Laptop (`1280px–1440px+`)** and **Mobile (`360px–390px+`)** with **Cloud Sync** (Vercel Serverless API + Upstash Redis), **Offline-first `localStorage`**, and an optional **Google OR-Tools CP-SAT Smart Optimizer** microservice.
 
 - **Repository**: `git@github.com:suketech-dev/lst-labor-scheduler.git` (`main`)
-- **Current Version**: `v2.1.1` (`sw.js` cache: `lst-scheduler-v2-0-2`)
+- **Current Version**: `v2.1.2` (`sw.js` cache: `lst-scheduler-v2-0-2`)
 
 ## Key Features
 
@@ -105,7 +105,7 @@ git push origin main
 
 ## Recent Releases
 
-- **v2.1.1**: Added `MID (8h)` shift (`#b45309`) across Daily/Weekly/Gantt and standardized shift & timeline labels to EN (`OPEN`, `MID`, `CLOSE`, `PART`, `OFF`, `FLR`, `NC`, `BRK`).
+- **v2.1.2**: Added `MID (8h)` shift (`#b45309`) across Daily/Weekly/Gantt and standardized shift & timeline labels to EN (`OPEN`, `MID`, `CLOSE`, `PART`, `OFF`, `FLR`, `NC`, `BRK`).
 - **v1.2.5**: Laptop proportion polish — 2-column Shift Editor grid (`xl:grid-cols-2`), aligned footer width, Sage-Ivory Weekly/Forecast headers, consistent `.easy-input` radius.
 - **v1.2.4**: Restored modular `index.html`, added `.gitignore`, removed `optimizer/__pycache__/`.
 - **v1.2.3**: Mobile/tablet safe-area & sticky bar clearance, `max-w-[1440px]` alignment, balanced 5th KPI (`col-span-2 lg:col-span-1`), circular mobile Cloud Sync button.

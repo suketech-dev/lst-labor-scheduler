@@ -7,6 +7,12 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [2.1.2] - 2026-12-24
+### Fixed (iOS HIG Polish & WCAG AA Integrity Patch)
+- **Unified iOS Blue CTAs & Removed Legacy Sage Hexes (`index.html`, `src/js/app.js`)**: Replaced all remaining legacy charcoal/sage hex colors (`#343734`, `#adb3a7`, `#e4e7dc`, `#eceee4`) with native iOS Blue (`#007AFF` / `#0066D6`) for primary CTAs and iOS System Grays (`#C7C7CC`, `#E5E5EA`) for dividers/secondary actions.
+- **Deduplicated iOS PWA Meta Tags (`index.html`)**: Removed duplicate `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags.
+- **WCAG 2.1 AA Focus Trap & Skip Link (`index.html`, `src/css/app.css`, `src/js/app.js`)**: Added keyboard Skip-to-Content link (`2.4.1`) and modal `Tab`/`Shift+Tab` focus trap + focus restoration (`2.4.3`) across `#confirm-modal`, `#sync-modal`, and `#optimize-modal`.
+
 ## [2.1.1] - 2026-12-24
 ### Changed (iOS HIG UI Patch)
 - **Apple iOS System Palette & Typography (`src/css/app.css`, `index.html`, `manifest.webmanifest`)**: Migrated surfaces to iOS System Grouped Background (`#F2F2F7`), elevated inset cards (`#FFFFFF`), hairline separators (`rgba(60,60,67,0.12)`), iOS Blue primary tint (`#007AFF`), and native SF Pro / system-ui typography.

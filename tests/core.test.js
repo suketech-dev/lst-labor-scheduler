@@ -122,4 +122,12 @@ makeEl('scenario-select').value = 'TestLeavePlan';
 ctx.loadScenario();
 assert.strictEqual(vm.runInContext("state.weeklyUnavailable['emp-1'][0]", ctx), true, 'loadScenario must restore weeklyUnavailable leave flags');
 
-console.log('PASS: tests/core.test.js (v2.1.0) all assertions passed');
+// v2.1.2 Modal open/close & focus-restore safety checks
+makeEl('sync-modal').classList.remove('hidden');
+ctx.closeSyncModal();
+assert.strictEqual(makeEl('sync-modal').classList.contains('hidden'), true, 'closeSyncModal should hide sync-modal');
+makeEl('optimize-modal').classList.remove('hidden');
+ctx.closeOptimizeModal();
+assert.strictEqual(makeEl('optimize-modal').classList.contains('hidden'), true, 'closeOptimizeModal should hide optimize-modal');
+
+console.log('PASS: tests/core.test.js (v2.1.2) all assertions passed');

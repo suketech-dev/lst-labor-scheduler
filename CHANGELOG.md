@@ -7,6 +7,12 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [3.1.0] - 2026-12-24
+### Changed (Apple iOS 18 / macOS Sequoia Visual Craft Upgrade)
+- **Ambient Mesh Canvas & Luminous Glass Cards (`src/css/app.css`)**: Added subtle multi-point ambient mesh background, translucent glass vibrancy (`saturate(200%) blur(24px)`), inner top highlights, and sculpted hover-lift elevation.
+- **Apple Activity Ring KPI Gauge & Hero KPI Cards (`index.html`, `src/js/app.js`)**: Replaced the flat sidebar dot with an animated SVG Activity Ring (`X/5 KPI Health`), added a crisp Desktop Display Header, and upgraded KPI cards with semantic top accent strips, status pills, and NC% progress bar.
+- **Custom Apple Dropdowns, Sculpted Gantt Pills & Icon Controls**: Removed raw native browser select arrows with custom SVG chevrons, added dimensional gradient Gantt shift bars, and replaced text Lock/Del labels with crisp padlock and trash icons.
+
 ## [3.0.0] - 2026-12-24
 ### Added & Redesigned (Ground-Up Apple iOS HIG Rebuild — Pure KPI WFM)
 - **Brand-New Apple Sidebar + iOS Frosted TabBar Architecture (`index.html`, `src/css/app.css`, `src/js/app.js`)**: Rebuilt from scratch with a `236px` translucent desktop sidebar + live 5-KPI health badge (`>= 1024px`) and native iOS frosted bottom tab bar (`< 1024px`), removing all legacy stacked banners and shrinking `src/js/app.js` from 2,530 lines to ~610 clean lines.

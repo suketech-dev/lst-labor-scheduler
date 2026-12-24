@@ -1,5 +1,5 @@
 /* ============================================================================
-   LST Labor Scheduler v3.0.0 — Ground-Up Apple iOS HIG Rebuild
+   LST Labor Scheduler v3.1.0 — Ground-Up Apple iOS HIG Rebuild
    Pure Hours, Productivity, Forecast Accuracy & Coverage WFM (Zero Cost/Wage)
    ============================================================================ */
 
@@ -720,9 +720,16 @@ function updateKpiHealthPill() {
   const { list, greenCount } = evaluateFiveKpis();
   const dot = document.getElementById('sidebar-kpi-dot');
   const score = document.getElementById('sidebar-kpi-score');
+  const ring = document.getElementById('sidebar-kpi-ring');
   const hasRed = list.some(k => k.status === 'red');
-  if (dot) dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${hasRed ? 'bg-[#ff3b30]' : (greenCount === 5 ? 'bg-[#34c759]' : 'bg-[#ff9500]')}`;
+  const hex = hasRed ? '#ff3b30' : (greenCount === 5 ? '#22c55e' : '#f59e0b');
+  if (dot) dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${hasRed ? 'bg-[#ff3b30]' : (greenCount === 5 ? 'bg-[#22c55e]' : 'bg-[#f59e0b]')}`;
   if (score) score.textContent = `${greenCount}/5`;
+  if (ring) {
+    const circ = 97.4;
+    ring.setAttribute('stroke', hex);
+    ring.setAttribute('stroke-dashoffset', (circ * (1 - greenCount / 5)).toFixed(1));
+  }
 }
 
 function buildTimeOpts(selected, allowNull = false, minT = state.config.workStart, maxT = state.config.workEnd) {
@@ -753,24 +760,35 @@ function renderDaily() {
     } else badgeDaily.className = 'hidden';
   }
 
-  // 5-Tile iOS KPI Strip
-  const dotCls = (st) => st === 'green' ? 'bg-[#34c759]' : (st === 'red' ? 'bg-[#ff3b30]' : 'bg-[#ff9500]');
+  const dHead = document.getElementById('desktop-daily-heading');
+  const dMeta = document.getElementById('desktop-daily-meta');
+  if (dHead) dHead.textContent = `${currentLang === 'th' ? 'ตารางกะประจำวัน' : "Today's Schedule"} • ${dayLabel(state.selectedDayIdx)}`;
+  if (dMeta) dMeta.textContent = `${state.config.storeName} • ${toHHMM(c.opStart)}–${toHHMM(c.opEnd)}`;
+
+  // 5-Tile Sculpted iOS 18 KPI Hero Cards
+  const statusHex = (st) => st === 'green' ? '#22c55e' : (st === 'red' ? '#ff3b30' : '#f59e0b');
+  const statusPill = (st) => st === 'green' ? 'bg-[#eaf9ee] text-[#15803d]' : (st === 'red' ? 'bg-[#ffeceb] text-[#c81e1e]' : 'bg-[#fff4e5] text-[#b45309]');
   const kpiGrid = document.getElementById('daily-kpi-grid');
   if (kpiGrid) {
+    const ncPctRatio = c.ncBudgetPct > 0 ? Math.min(100, Math.round((res.ncPct / c.ncBudgetPct) * 100)) : 0;
+    const iplhSt = res.actualIplh >= state.wfm.iplh * 0.97 ? 'green' : 'amber';
+    const ncSt = res.ncPct <= c.ncBudgetPct ? 'green' : 'red';
     const tiles = [
-      { label: 'Target C.', val: `${res.targetC.toFixed(1)}h`, sub: `ADT ${state.wfm.adt} • IPTs ${state.wfm.ipts}`, dot: 'bg-[#007aff]' },
-      { label: 'Floor Hours', val: `${res.floorHrs.toFixed(1)}h`, sub: `Paid ${res.totalPaidHrs.toFixed(1)}h`, dot: 'bg-[#5856d6]' },
-      { label: 'Actual IPLH', val: res.actualIplh.toFixed(2), sub: `Target ≥ ${Number(state.wfm.iplh).toFixed(1)}`, dot: dotCls(res.actualIplh >= state.wfm.iplh * 0.97 ? 'green' : 'amber') },
-      { label: 'NC% Share', val: `${res.ncPct.toFixed(1)}%`, sub: `Budget ≤ ${c.ncBudgetPct.toFixed(1)}%`, dot: dotCls(res.ncPct <= c.ncBudgetPct ? 'green' : 'red') },
-      { label: 'VTI%', val: `${res.vtiPct > 0 ? '+' : ''}${res.vtiPct.toFixed(1)}%`, sub: `${res.vtiHrs >= 0 ? '+' : ''}${res.vtiHrs.toFixed(1)}h vs Target`, dot: dotCls(res.vtiStatus) }
+      { label: 'Target C.', val: `${res.targetC.toFixed(1)}h`, sub: `ADT ${state.wfm.adt} • IPTs ${state.wfm.ipts}`, accent: '#007aff', badge: 'Ideal', badgeCls: 'bg-[#eef5ff] text-[#007aff]' },
+      { label: 'Floor Hours', val: `${res.floorHrs.toFixed(1)}h`, sub: `Total Paid ${res.totalPaidHrs.toFixed(1)}h`, accent: '#5856d6', badge: `${state.shifts.length} shifts`, badgeCls: 'bg-[#f1f0ff] text-[#5856d6]' },
+      { label: 'Actual IPLH', val: res.actualIplh.toFixed(2), sub: `Target ≥ ${Number(state.wfm.iplh).toFixed(1)}`, accent: statusHex(iplhSt), badge: iplhSt === 'green' ? 'On Pace' : 'Below', badgeCls: statusPill(iplhSt) },
+      { label: 'NC% Share', val: `${res.ncPct.toFixed(1)}%`, sub: `Budget ≤ ${c.ncBudgetPct.toFixed(1)}%`, accent: statusHex(ncSt), badge: ncSt === 'green' ? 'OK' : 'Over', badgeCls: statusPill(ncSt), bar: ncPctRatio },
+      { label: 'VTI%', val: `${res.vtiPct > 0 ? '+' : ''}${res.vtiPct.toFixed(1)}%`, sub: `${res.vtiHrs >= 0 ? '+' : ''}${res.vtiHrs.toFixed(1)}h vs Target`, accent: statusHex(res.vtiStatus), badge: res.vtiStatus === 'green' ? 'Balanced' : (res.vtiHrs > 0 ? 'Over' : 'Short'), badgeCls: statusPill(res.vtiStatus) }
     ];
     kpiGrid.innerHTML = tiles.map(k => `
-      <div class="ios-card px-3.5 py-2.5">
-        <div class="flex items-center justify-between text-[11px] font-semibold text-[#6c6c70]">
-          <span>${k.label}</span><span class="w-2 h-2 rounded-full ${k.dot}"></span>
+      <div class="kpi-hero px-3.5 py-3" style="--kpi-accent:${k.accent}">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-semibold text-[#6e727e]">${k.label}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${k.badgeCls}">${k.badge}</span>
         </div>
-        <div class="text-xl font-bold tracking-tight text-[#1c1c1e] tabular-nums mt-0.5">${k.val}</div>
-        <div class="text-[11px] text-[#6c6c70] tabular-nums mt-0.5 truncate">${k.sub}</div>
+        <div class="text-[22px] font-extrabold tracking-[-0.03em] text-[#111318] tabular-nums mt-1 leading-none">${k.val}</div>
+        <div class="text-[11px] font-medium text-[#6e727e] tabular-nums mt-1.5 truncate">${k.sub}</div>
+        ${k.bar !== undefined ? `<div class="mt-2 h-1.5 rounded-full bg-black/[0.06] overflow-hidden"><div class="h-full rounded-full" style="width:${k.bar}%;background:${k.accent}"></div></div>` : ''}
       </div>
     `).join('');
   }
@@ -800,16 +818,17 @@ function renderDaily() {
       return `<td class="text-center text-[11px] font-bold tabular-nums py-1 ${low ? 'bg-[#ffeceb] text-[#c81e1e]' : (sl.isPeak ? 'bg-[#fff4e5]/60 text-[#1c1c1e]' : 'text-[#3c3c43]')}">${sl.flr}</td>`;
     }).join('');
     const rows = ordered.map(({ s }) => {
-      const barClr = s.type === 'OPEN' ? 'bg-[#0f766e] text-white' : (s.type === 'MID' ? 'bg-[#b45309] text-white' : 'bg-[#5856d6] text-white');
+      const barClr = s.type === 'OPEN' ? 'gantt-open' : (s.type === 'MID' ? 'gantt-mid' : 'gantt-close');
+      const dotClr = s.type === 'OPEN' ? 'bg-[#0d9488]' : (s.type === 'MID' ? 'bg-[#d97706]' : 'bg-[#5856d6]');
       const cells = res.slots.map(sl => {
-        if (sl.t < s.start || sl.t >= s.end) return `<td class="p-0.5 ${sl.isPeak ? 'bg-[#fff4e5]/35' : ''}"><div class="h-5 rounded-[4px] bg-[#f2f2f7]"></div></td>`;
+        if (sl.t < s.start || sl.t >= s.end) return `<td class="p-0.5 ${sl.isPeak ? 'bg-[#fff4e5]/45' : ''}"><div class="gantt-pill bg-[#eef0f6]/75"></div></td>`;
         const onBrk = s.breakStart !== null && sl.t >= s.breakStart && sl.t < s.breakStart + 60;
         const onNc = isInNc(s, sl.t);
-        if (onBrk) return `<td class="p-0.5"><div class="h-5 rounded-[4px] border border-dashed ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#0f766e] bg-white text-[#0f766e]'} text-[9px] font-bold flex items-center justify-center">BRK</div></td>`;
-        if (onNc) return `<td class="p-0.5"><div class="h-5 rounded-[4px] border ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#ff9500] bg-[#fff4e5] text-[#a84b00]'} text-[9px] font-bold flex items-center justify-center">NC</div></td>`;
-        return `<td class="p-0.5"><div class="h-5 rounded-[4px] ${barClr} text-[9px] font-bold flex items-center justify-center">FLR</div></td>`;
+        if (onBrk) return `<td class="p-0.5"><div class="gantt-pill border border-dashed ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#0d9488]/60 bg-white text-[#0d9488]'}">BRK</div></td>`;
+        if (onNc) return `<td class="p-0.5"><div class="gantt-pill border ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#f59e0b]/60 bg-[#fff4e5] text-[#b45309]'}">NC</div></td>`;
+        return `<td class="p-0.5"><div class="gantt-pill ${barClr}">FLR</div></td>`;
       }).join('');
-      return `<tr><td class="pr-2 py-0.5 text-xs font-bold text-[#1c1c1e] whitespace-nowrap">${s.type} <span class="text-[#6c6c70] font-semibold">${s.role}</span>${s.locked ? ' 🔒' : ''}</td>${cells}</tr>`;
+      return `<tr><td class="pr-2.5 py-1 text-xs font-bold text-[#111318] whitespace-nowrap"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${dotClr}"></span>${s.type} <span class="px-1.5 py-0.5 rounded-md bg-black/[0.05] text-[#3a3d46] text-[10px] font-bold">${s.role}</span>${s.locked ? '<span class="text-[#007aff]" title="Locked">●</span>' : ''}</span></td>${cells}</tr>`;
     }).join('');
     ganttEl.innerHTML = `<table class="w-full min-w-[640px] border-collapse"><thead><tr><th class="text-left text-[11px] font-semibold text-[#6c6c70] pr-2">Staff</th>${hdr}</tr></thead><tbody>${rows}<tr class="border-t border-black/[0.08]"><td class="pr-2 py-1 text-[11px] font-bold text-[#6c6c70]">Floor Count</td>${cntRow}</tr></tbody></table>`;
   }
@@ -827,7 +846,7 @@ function renderDaily() {
         </span>
       `).join('');
       return `
-        <article class="ios-card p-3 space-y-2 ${s.locked ? 'ring-1 ring-[#007aff]/40' : ''}">
+        <article class="ios-card ios-card-lift p-3.5 space-y-2.5 ${s.locked ? 'ring-1 ring-[#007aff]/40' : ''}">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="w-2 h-6 rounded-full ${accent}"></span>
@@ -841,8 +860,13 @@ function renderDaily() {
               ${s.aiAssigned ? '<span class="px-1.5 py-0.5 rounded-md bg-[#eef5ff] text-[#007aff] text-[10px] font-bold">AI</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="toggleShiftLock(${idx})" class="ios-btn text-[11px] px-2.5 min-h-[28px] ${s.locked ? 'ios-btn-primary' : 'ios-btn-secondary'}">${s.locked ? 'Locked' : 'Lock'}</button>
-              <button type="button" onclick="removeShift(${idx})" aria-label="Delete Shift" class="ios-btn ios-btn-secondary px-2.5 min-h-[28px] text-[11px] text-[#c81e1e]">Del</button>
+              <button type="button" onclick="toggleShiftLock(${idx})" title="${s.locked ? 'Unlock shift' : 'Lock shift for Optimizer'}" class="ios-btn text-[11px] px-2.5 min-h-[28px] ${s.locked ? 'ios-btn-primary' : 'ios-btn-secondary'}">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'}</svg>
+                <span>${s.locked ? 'Locked' : 'Lock'}</span>
+              </button>
+              <button type="button" onclick="removeShift(${idx})" aria-label="Delete Shift" title="Remove shift" class="ios-btn ios-btn-secondary px-2 min-h-[28px] text-[#c81e1e] hover:bg-[#ffeceb]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+              </button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">

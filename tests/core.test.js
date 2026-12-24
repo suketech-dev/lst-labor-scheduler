@@ -119,4 +119,4 @@ makeEl('optimize-modal').classList.remove('hidden');
 ctx.closeOptimizeModal();
 assert.strictEqual(makeEl('optimize-modal').classList.contains('hidden'), true);
 
-console.log('PASS: tests/core.test.js (v3.0.0) all 9 suites passed');
+console.log('PASS: tests/core.test.js (v3.1.0) all 9 suites passed');

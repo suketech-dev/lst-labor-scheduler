@@ -1,37 +1,44 @@
 :root {
-  --ios-bg: #f2f2f7;
-  --ios-surface: #ffffff;
-  --ios-sidebar: rgba(246, 246, 250, 0.86);
+  --ios-bg: #eef0f6;
+  --ios-surface: rgba(255, 255, 255, 0.92);
+  --ios-surface-solid: #ffffff;
+  --ios-sidebar: rgba(248, 249, 253, 0.78);
   --ios-fill: #e5e5ea;
-  --ios-fill-soft: rgba(118, 118, 128, 0.12);
-  --ios-sep: rgba(60, 60, 67, 0.12);
-  --ios-sep-strong: rgba(60, 60, 67, 0.22);
-  --ios-ink: #1c1c1e;
-  --ios-ink-2: #3c3c43;
-  --ios-muted: #6c6c70;
+  --ios-fill-soft: rgba(118, 118, 128, 0.10);
+  --ios-sep: rgba(60, 60, 67, 0.10);
+  --ios-ink: #111318;
+  --ios-ink-2: #3a3d46;
+  --ios-muted: #6e727e;
   --ios-blue: #007aff;
-  --ios-blue-hover: #0066d6;
+  --ios-blue-hover: #0062cc;
   --ios-blue-tint: rgba(0, 122, 255, 0.11);
   --ios-indigo: #5856d6;
-  --ios-teal: #0f766e;
-  --ios-amber: #b45309;
-  --ios-green: #34c759;
-  --ios-green-ink: #1b7f37;
-  --ios-green-bg: #eaf9ee;
-  --ios-orange: #ff9500;
-  --ios-orange-ink: #a84b00;
-  --ios-orange-bg: #fff4e5;
+  --ios-teal: #0d9488;
+  --ios-amber: #d97706;
+  --ios-green: #22c55e;
+  --ios-green-ink: #15803d;
+  --ios-green-bg: rgba(34, 197, 94, 0.11);
+  --ios-orange: #f59e0b;
+  --ios-orange-ink: #b45309;
+  --ios-orange-bg: rgba(245, 158, 11, 0.12);
   --ios-red: #ff3b30;
   --ios-red-ink: #c81e1e;
-  --ios-red-bg: #ffeceb;
-  --ios-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ios-red-bg: rgba(255, 59, 48, 0.10);
+  --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-elevated: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-hover: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 16px 32px -12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 * { box-sizing: border-box; }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Noto Sans Thai", "Inter", system-ui, sans-serif;
-  background: var(--ios-bg);
+  background-color: var(--ios-bg);
+  background-image:
+    radial-gradient(ellipse 65% 50% at 8% 0%, rgba(0, 122, 255, 0.09), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 95% 10%, rgba(88, 86, 214, 0.08), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 85% 95%, rgba(13, 148, 136, 0.07), transparent 60%);
+  background-attachment: fixed;
   color: var(--ios-ink);
   font-size: 14px;
   line-height: 1.45;
@@ -59,19 +66,51 @@ body {
 }
 .skip-link:focus { top: 12px; outline: 2.5px solid var(--ios-ink); outline-offset: 2px; }
 
-/* Frosted Translucent Glass Bars */
+/* Frosted Translucent Glass Bars (iOS 18 / macOS Sequoia Vibrancy) */
 .ios-glass {
-  background: rgba(249, 249, 251, 0.84);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: rgba(250, 251, 255, 0.78);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  backdrop-filter: saturate(200%) blur(24px);
 }
 
-/* Inset Grouped Card */
+/* Sculpted Elevated Glass Card */
 .ios-card {
   background: var(--ios-surface);
-  border: 0.5px solid var(--ios-sep);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 12px -6px rgba(0, 0, 0, 0.05);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  outline: 0.5px solid rgba(15, 23, 42, 0.06);
+  border-radius: 18px;
+  box-shadow: var(--shadow-elevated);
+  transition: transform 0.22s var(--ios-spring), box-shadow 0.22s var(--ios-spring);
+}
+.ios-card-lift:hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* KPI Hero Card */
+.kpi-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 254, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  outline: 0.5px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  box-shadow: var(--shadow-elevated);
+  transition: transform 0.22s var(--ios-spring), box-shadow 0.22s var(--ios-spring);
+}
+.kpi-hero:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+.kpi-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--kpi-accent, #007aff);
+  opacity: 0.85;
 }
 
 /* Desktop Sidebar Navigation */
@@ -81,19 +120,19 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ios-ink-2);
-  transition: background-color 0.16s var(--ios-spring), color 0.16s ease;
+  transition: all 0.18s var(--ios-spring);
 }
-.sidebar-item:hover { background: rgba(0, 0, 0, 0.045); color: var(--ios-ink); }
+.sidebar-item:hover { background: rgba(15, 23, 42, 0.05); color: var(--ios-ink); }
 .sidebar-item.active {
-  background: var(--ios-blue);
+  background: linear-gradient(135deg, #007aff 0%, #3b6ef8 100%);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 2px 8px -2px rgba(0, 122, 255, 0.4);
+  box-shadow: 0 4px 14px -3px rgba(0, 122, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .sidebar-item.active .nav-icon { color: #ffffff; }
 .sidebar-item .nav-icon { color: var(--ios-blue); flex-shrink: 0; }
@@ -102,44 +141,58 @@ body {
 .ios-seg {
   display: inline-flex;
   align-items: center;
-  padding: 2.5px;
-  border-radius: 10px;
-  background: var(--ios-fill-soft);
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(118, 118, 128, 0.12);
   gap: 2px;
 }
 .ios-seg-btn {
-  padding: 5px 11px;
-  border-radius: 7.5px;
+  padding: 5px 12px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--ios-muted);
-  transition: all 0.18s var(--ios-spring);
+  transition: all 0.2s var(--ios-spring);
   white-space: nowrap;
 }
 .ios-seg-btn.active {
   background: #ffffff;
   color: var(--ios-ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 1px 1px rgba(15, 23, 42, 0.04);
 }
 
-/* iOS Controls */
+/* Custom-Crafted Apple Inputs & Dropdowns (No Raw Ugly Browser Arrows) */
 .ios-input {
-  background: var(--ios-bg);
-  border: 1px solid var(--ios-sep);
+  background: rgba(242, 244, 249, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   border-radius: 10px;
   color: var(--ios-ink);
-  min-height: 40px;
+  min-height: 38px;
   padding: 6px 10px;
-  font-size: 13.5px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  font-size: 13px;
+  transition: all 0.18s var(--ios-spring);
+}
+select.ios-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e727e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  cursor: pointer;
+}
+.ios-input:hover {
+  background-color: rgba(235, 238, 246, 0.95);
+  border-color: rgba(15, 23, 42, 0.16);
 }
 .ios-input:focus {
   outline: none;
-  background: #ffffff;
+  background-color: #ffffff;
   border-color: var(--ios-blue);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+  box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.18);
 }
 
+/* Tactile Apple Buttons */
 .ios-btn {
   display: inline-flex;
   align-items: center;
@@ -150,26 +203,45 @@ body {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  transition: transform 0.13s var(--ios-spring), background-color 0.15s ease, color 0.15s ease;
+  transition: transform 0.15s var(--ios-spring), background-color 0.15s ease, box-shadow 0.18s ease, color 0.15s ease;
   white-space: nowrap;
 }
-.ios-btn:active:not(:disabled) { transform: scale(0.97); }
+.ios-btn:active:not(:disabled) { transform: scale(0.96); }
 .ios-btn-primary {
-  background: var(--ios-blue);
+  background: linear-gradient(135deg, #007aff 0%, #2563eb 100%);
   color: #ffffff;
-  box-shadow: 0 2px 8px -2px rgba(0, 122, 255, 0.42);
+  box-shadow: 0 4px 12px -3px rgba(0, 122, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.ios-btn-primary:hover { background: var(--ios-blue-hover); }
+.ios-btn-primary:hover {
+  background: linear-gradient(135deg, #0066d6 0%, #1d4ed8 100%);
+  box-shadow: 0 6px 16px -3px rgba(0, 122, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
 .ios-btn-secondary {
-  background: var(--ios-fill-soft);
+  background: rgba(118, 118, 128, 0.10);
   color: var(--ios-ink);
 }
-.ios-btn-secondary:hover { background: rgba(118, 118, 128, 0.2); }
+.ios-btn-secondary:hover { background: rgba(118, 118, 128, 0.18); }
 .ios-btn-tint {
-  background: var(--ios-blue-tint);
+  background: rgba(0, 122, 255, 0.10);
   color: var(--ios-blue);
 }
 .ios-btn-tint:hover { background: rgba(0, 122, 255, 0.18); }
+
+/* Sculpted Gantt Pills */
+.gantt-pill {
+  height: 22px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+.gantt-open { background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+.gantt-mid { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+.gantt-close { background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
 
 /* Mobile Bottom Tab Bar */
 .bnav-btn {
@@ -180,7 +252,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border-radius: 10px;
+  border-radius: 12px;
   color: #8e8e93;
   font-size: 10.5px;
   font-weight: 500;
@@ -188,7 +260,7 @@ body {
 .bnav-btn.active {
   color: var(--ios-blue);
   font-weight: 600;
-  background: rgba(0, 122, 255, 0.08);
+  background: rgba(0, 122, 255, 0.09);
 }
 
 .safe-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -196,20 +268,19 @@ body {
 @media (min-width: 1024px) {
   body { font-size: 13px; }
   .body-pb { padding-bottom: 24px; }
-  .ios-input { min-height: 32px; padding: 4px 8px; font-size: 12.5px; border-radius: 8px; }
-  .ios-btn { min-height: 32px; padding: 5px 12px; font-size: 12.5px; }
+  .ios-input { min-height: 32px; padding: 4px 9px; font-size: 12.5px; border-radius: 9px; }
+  select.ios-input { padding-right: 24px; }
+  .ios-btn { min-height: 32px; padding: 5px 13px; font-size: 12.5px; }
 }
 
-/* Focus rings */
 button:focus-visible, select:focus-visible, input:focus-visible {
   outline: 2.5px solid var(--ios-blue);
   outline-offset: 2px;
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.24); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.22); border-radius: 999px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -222,5 +293,5 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   @page { size: A4 landscape; margin: 10mm; }
   .no-print { display: none !important; }
   body { background: #fff !important; font-size: 11px !important; }
-  .ios-card { box-shadow: none !important; border: 1px solid #d1d1d6 !important; }
+  .ios-card, .kpi-hero { box-shadow: none !important; border: 1px solid #d1d1d6 !important; outline: none !important; }
 }

@@ -96,6 +96,27 @@ function makeRes() {
   assert.strictEqual(rOpt.statusCode, 200);
   assert.strictEqual(rOpt.body.engine, 'heuristic-fallback');
   assert.strictEqual(rOpt.body.options.length, 3);
-  console.log('PASS: tests/api.test.js (/api/optimize heuristic-fallback returned 3 options)');
-  console.log('PASS: tests/api.test.js (health, 503, 401, 400, PUT/GET, 409 conflict, optimize)');
+  // 10. POST /api/optimize preserves locked: true shifts and adjusts unlocked MID shifts
+  const rOptLock = makeRes();
+  await optimizeHandler({
+    method: 'POST',
+    headers: {},
+    body: {
+      config: { workStart: 360, workEnd: 1080, opStart: 390, opEnd: 1050, peakStart: 510, peakEnd: 570, minFloorCount: 1 },
+      wfm: { targetC: 14 },
+      shifts: [
+        { type: 'OPEN', role: 'ASM', start: 360, end: 900, breakStart: 510, ncBlocks: [], locked: true },
+        { type: 'MID', role: 'HL', start: 480, end: 1020, breakStart: 660, ncBlocks: [], locked: false }
+      ]
+    }
+  }, rOptLock);
+  assert.strictEqual(rOptLock.statusCode, 200);
+  const balOpt = rOptLock.body.options.find(o => o.mode === 'balanced');
+  assert.strictEqual(balOpt.shifts[0].start, 360, 'Locked shift start must not change');
+  assert.strictEqual(balOpt.shifts[0].end, 900, 'Locked shift end must not change');
+  assert.strictEqual(balOpt.shifts[0].breakStart, 510, 'Locked shift breakStart must not be mutated');
+  assert.ok(balOpt.shifts[1].end < 1020, 'Unlocked MID shift should be trimmed toward targetC');
+
+  console.log('PASS: tests/api.test.js (/api/optimize heuristic-fallback + locked/MID preservation)');
+  console.log('PASS: tests/api.test.js (health, 503, 401, 400, PUT/GET, 409 conflict, optimize, lock)');
 })().catch((e) => { console.error(e); process.exit(1); });

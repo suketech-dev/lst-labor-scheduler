@@ -7,6 +7,20 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [2.1.1] - 2026-12-24
+### Changed (iOS HIG UI Patch)
+- **Apple iOS System Palette & Typography (`src/css/app.css`, `index.html`, `manifest.webmanifest`)**: Migrated surfaces to iOS System Grouped Background (`#F2F2F7`), elevated inset cards (`#FFFFFF`), hairline separators (`rgba(60,60,67,0.12)`), iOS Blue primary tint (`#007AFF`), and native SF Pro / system-ui typography.
+- **iOS Frosted Glass Bars & Segmented Control**: Upgraded sticky header, mobile bottom tab bar, and sticky coverage bar to translucent vibrancy (`saturate(180%) blur(20px)`), restyled desktop tabs into an iOS Segmented Control, and updated mobile bottom nav active state to native iOS Blue tint.
+- **iOS Form Controls, Sheets & Accessibility**: Added iOS Blue focus rings, spring tap feedback, `20px` frosted modal sheets, and `@media (prefers-reduced-motion: reduce)` while preserving v2.0.2 Desktop Compact Density (`>= 1024px`).
+
+## [2.1.0] - 2026-12-24
+### Fixed
+- **Smart Optimizer Lock & MID Support (`api/optimize.js`)**: Preserved `locked: true` shifts verbatim during heuristic optimization (skipping Peak break/NC mutation and trim/extend steps) and added `MID` shift trim/extend support.
+- **Auto-Balance VTI for MID Shifts (`src/js/app.js`)**: Extended `autoBalanceVTI()` to trim and extend unlocked `MID` shifts alongside `OPEN` and `CLOSE`.
+- **Scenario Leave Persistence (`src/js/app.js`)**: Saved and restored `weeklyUnavailable` inside `saveScenario()` and `loadScenario()` so saved plans retain staff leave/unavailability rules.
+- **Modal Accessibility & Keyboard Navigation (`index.html`, `src/js/app.js`)**: Added `role="dialog" aria-modal="true"` to `#sync-modal` and `#optimize-modal`, wired `Escape` key closing for both modals, and included `dashboard` in keyboard arrow-key tab navigation.
+- **Test Coverage (`tests/core.test.js`, `tests/api.test.js`)**: Added unit tests for `MID` VTI balancing, `weeklyUnavailable` scenario persistence, and `/api/optimize` locked/MID shift preservation.
+
 ## [2.0.2] - 2026-12-24
 ### Changed (Desktop Compact Density Mode)
 - Added `@media (min-width: 1024px)` Desktop Compact Density Tokens in `src/css/app.css` while preserving full `44px` touch targets on Mobile/Tablet (`< 1024px`).

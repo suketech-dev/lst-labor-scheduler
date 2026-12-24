@@ -84,7 +84,7 @@
         cfgVti: 'ต่างจากเป้าได้ไม่เกิน (VTI%)',
         cfgAutosave: 'ข้อมูลทุกอย่างถูกบันทึกให้อัตโนมัติในเบราว์เซอร์เครื่องนี้',
         toSep: 'ถึง',
-        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v2.0.2 • บันทึกอัตโนมัติในเครื่อง',
+        footerLeft: 'โปรแกรมจัดตารางกะงานหน้าร้าน v2.1.1 • บันทึกอัตโนมัติในเครื่อง',
         modalCancel: 'ยกเลิก',
         modalOk: 'ยืนยันทำรายการ',
         noBreak: 'ไม่พัก',
@@ -232,7 +232,7 @@
         cfgVti: 'Allowed VTI Variance (%)',
         cfgAutosave: 'All data is saved automatically in this browser',
         toSep: 'to',
-        footerLeft: 'Store Labor Scheduler v2.0.2 • Auto-saved locally',
+        footerLeft: 'Store Labor Scheduler v2.1.1 • Auto-saved locally',
         modalCancel: 'Cancel',
         modalOk: 'Confirm',
         noBreak: 'No break',
@@ -405,7 +405,7 @@
     const WEEK_DAYS = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
 
     const ROLE_BADGE = {
-      ASM: 'bg-[#222422] text-white border-[#222422]',
+      ASM: 'bg-[#1c1c1e] text-white border-[#1c1c1e]',
       SSV: 'bg-[#eef0ff] text-[#2d2a85] border-[#c7ccff]',
       FT:  'bg-[#e3f6ec] text-[#065f46] border-[#b8e8cf]',
       HL:  'bg-[#fdf3dc] text-[#92400e] border-[#f5dfa8]'
@@ -759,15 +759,20 @@
         return;
       }
       if (e.key === 'Escape') {
-        if (!document.getElementById('confirm-modal').classList.contains('hidden')) closeConfirmModal();
+        const confirmM = document.getElementById('confirm-modal');
+        if (confirmM && !confirmM.classList.contains('hidden')) closeConfirmModal();
+        const syncM = document.getElementById('sync-modal');
+        if (syncM && !syncM.classList.contains('hidden')) closeSyncModal();
+        const optM = document.getElementById('optimize-modal');
+        if (optM && !optM.classList.contains('hidden')) closeOptimizeModal();
         const menu = document.getElementById('more-menu');
-        if (!menu.classList.contains('hidden')) toggleMoreMenu();
+        if (menu && !menu.classList.contains('hidden')) toggleMoreMenu();
         return;
       }
       const activeEl = document.activeElement;
       if (activeEl && activeEl.getAttribute && activeEl.getAttribute('role') === 'tab') {
         const id = activeEl.id || '';
-        const match = id.match(/^(m?)tab-btn-(daily|weekly|forecast|settings)$/);
+        const match = id.match(/^(m?)tab-btn-(daily|weekly|forecast|dashboard|settings)$/);
         if (match) {
           const prefix = match[1];
           const curIdx = TAB_ORDER.indexOf(match[2]);
@@ -983,8 +988,8 @@
         wrap.innerHTML = WEEK_DAYS.map((_, i) => {
           const active = selectedForecastDayIdx === i;
           const cls = active
-            ? 'bg-[#222422] text-white border-[#222422] shadow-sm'
-            : 'bg-[#f2f3ec] hover:bg-[#e7e9df] text-[#222422] border-[#e3e6da]';
+            ? 'bg-[#1c1c1e] text-white border-[#1c1c1e] shadow-sm'
+            : 'bg-[#f2f2f7] hover:bg-[#e7e9df] text-[#1c1c1e] border-[#e5e5ea]';
           return `<button type="button" onclick="selectForecastDay(${i})" aria-pressed="${active ? 'true' : 'false'}" aria-label="${t('dayPrefix')}${dayName(i)}" class="w-full min-h-[44px] rounded-full border text-xs sm:text-sm font-bold transition ${cls}">${dayName(i)}</button>`;
         }).join('');
       }
@@ -1100,9 +1105,13 @@
           const s = state.shifts[i];
           if (diffSlots < 0) {
             if (s.type === 'OPEN' && s.end - SLOT_SIZE >= Math.max(c.peakEnd, s.start + 240)) { s.end -= SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
+            else if (s.type === 'MID' && s.end - SLOT_SIZE >= Math.max(c.peakEnd, s.start + 240)) { s.end -= SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
+            else if (s.type === 'MID' && s.start + SLOT_SIZE <= Math.min(c.peakStart, s.end - 240)) { s.start += SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
             else if (s.type === 'CLOSE' && s.start + SLOT_SIZE <= Math.min(c.peakEnd, s.end - 240)) { s.start += SLOT_SIZE; s.aiAssigned = true; clampShiftChildren(s); rem--; changed = true; }
           } else {
             if (s.type === 'CLOSE' && s.start - SLOT_SIZE >= c.workStart) { s.start -= SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
+            else if (s.type === 'MID' && s.end + SLOT_SIZE <= c.workEnd) { s.end += SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
+            else if (s.type === 'MID' && s.start - SLOT_SIZE >= c.workStart) { s.start -= SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
             else if (s.type === 'OPEN' && s.end + SLOT_SIZE <= c.workEnd) { s.end += SLOT_SIZE; s.aiAssigned = true; rem--; changed = true; }
           }
         }
@@ -1188,7 +1197,7 @@
         const ncCount = (s.ncBlocks || []).length;
         const roleCls = ROLE_BADGE[s.role] || ROLE_BADGE.HL;
         const ncItems = (s.ncBlocks || []).map((b, nIdx) => `
-          <div class="inline-flex flex-wrap items-center gap-1.5 bg-[#f2f3ec] border border-[#e3e6da] rounded-xl px-3 py-1.5">
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-[#f2f2f7] border border-[#e5e5ea] rounded-xl px-3 py-1.5">
             <input type="text" value="${escapeHtml(b.label || '')}" onchange="updateNcBlock(${idx},${nIdx},'label',this.value)" class="w-32 px-2 py-1 text-sm font-semibold rounded-lg bg-white border border-zinc-300 text-zinc-900" placeholder="${t('ncPlaceholder')}" />
             <select aria-label="NC start" onchange="updateNcBlock(${idx},${nIdx},'start',Number(this.value))" class="text-sm font-bold bg-white border border-zinc-300 text-zinc-900 rounded-lg px-2 py-1 tabular-nums">${buildTimeOpts(b.start, false, s.start, s.end)}</select>
             <span class="text-sm font-bold text-zinc-950">${t('toSep')}</span>
@@ -1198,15 +1207,15 @@
         `).join('');
 
         return `
-          <article class="rounded-2xl bg-white border border-[#e3e6da] shadow-[0_1px_4px_rgba(34,36,34,0.04)] p-3 sm:p-4">
+          <article class="rounded-2xl bg-white border border-[#e5e5ea] shadow-[0_1px_4px_rgba(34,36,34,0.04)] p-3 sm:p-4">
             <div class="flex flex-wrap items-start justify-between gap-4">
               <div class="flex items-center gap-3">
                 <span class="px-3.5 py-2 rounded-full border text-sm font-bold ${roleCls}">${s.role}</span>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-base font-bold text-[#222422]">${label}</span>
+                    <span class="text-base font-bold text-[#1c1c1e]">${label}</span>
                     ${s.aiAssigned ? '<span class="px-2 py-0.5 rounded-full bg-[#eef0ff] text-[#2d2a85] border border-[#c7ccff] text-[10px] font-extrabold">AI</span>' : ''}
-                    <button type="button" onclick="toggleShiftLock(${idx})" aria-pressed="${Boolean(s.locked)}" title="${s.locked ? 'ปลดล็อกกะนี้' : 'ล็อกกะนี้ไว้ไม่ให้ Optimizer แก้'}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition flex items-center gap-1 ${s.locked ? 'bg-[#222422] text-white border-[#222422]' : 'bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#5d6359] border-[#e0e3d7]'}">
+                    <button type="button" onclick="toggleShiftLock(${idx})" aria-pressed="${Boolean(s.locked)}" title="${s.locked ? 'ปลดล็อกกะนี้' : 'ล็อกกะนี้ไว้ไม่ให้ Optimizer แก้'}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition flex items-center gap-1 ${s.locked ? 'bg-[#1c1c1e] text-white border-[#1c1c1e]' : 'bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#6c6c70] border-[#d1d1d6]'}">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'}</svg>
                       <span>${s.locked ? 'Locked' : 'Lock'}</span>
                     </button>
@@ -1215,22 +1224,22 @@
                       <span>${isOpen ? t('morningShift') : (isMid ? (t('midShift') || 'MID') : t('afternoonShift'))} (${t('toggleHint')})</span>
                     </button>
                   </div>
-                  <select aria-label="Role ${label}" onchange="updateShift(${idx},'role',this.value)" class="mt-1.5 text-sm font-semibold text-[#222422] bg-[#f2f3ec] hover:bg-[#e7e9df] rounded-full px-3 py-1 border border-[#e0e3d7] cursor-pointer">
+                  <select aria-label="Role ${label}" onchange="updateShift(${idx},'role',this.value)" class="mt-1.5 text-sm font-semibold text-[#1c1c1e] bg-[#f2f2f7] hover:bg-[#e7e9df] rounded-full px-3 py-1 border border-[#d1d1d6] cursor-pointer">
                     ${ROLES.map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${t('roles')[r] || r}${isKeyholder(r) ? ' • ' + t('keyholderTag') : ''}</option>`).join('')}
                   </select>
                 </div>
               </div>
 
               <div class="flex items-center gap-2 ml-auto">
-                <span class="hidden sm:inline text-xs font-semibold text-[#5d6359] tabular-nums">${toHHMM(s.start)}–${toHHMM(s.end)}${ncCount > 0 ? ` • NC ${ncCount}` : ''}</span>
+                <span class="hidden sm:inline text-xs font-semibold text-[#6c6c70] tabular-nums">${toHHMM(s.start)}–${toHHMM(s.end)}${ncCount > 0 ? ` • NC ${ncCount}` : ''}</span>
                 <div class="mini-tile px-4 py-2 text-center">
-                  <div class="text-xs font-bold text-[#5d6359]">${t('workedActual')}</div>
-                  <div class="text-base sm:text-lg font-bold text-[#222422] tabular-nums leading-tight">${paid.toFixed(1)} ${t('hrUnit')}</div>
+                  <div class="text-xs font-bold text-[#6c6c70]">${t('workedActual')}</div>
+                  <div class="text-base sm:text-lg font-bold text-[#1c1c1e] tabular-nums leading-tight">${paid.toFixed(1)} ${t('hrUnit')}</div>
                 </div>
-                <button type="button" onclick="toggleShiftCard(${idx})" aria-expanded="${!isCol}" aria-label="${isCol ? 'ขยาย' : 'พับ'} ${label}" class="min-h-[44px] min-w-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#e7e9df] text-[#222422] flex items-center justify-center transition">
+                <button type="button" onclick="toggleShiftCard(${idx})" aria-expanded="${!isCol}" aria-label="${isCol ? 'ขยาย' : 'พับ'} ${label}" class="min-h-[44px] min-w-[44px] rounded-full border border-[#e5e5ea] bg-[#f2f2f7] hover:bg-[#e7e9df] text-[#1c1c1e] flex items-center justify-center transition">
                   ${isCol ? icon('chevDown', 'inline-flex') : icon('chevUp', 'inline-flex')}
                 </button>
-                <button type="button" onclick="removeShift(${idx})" aria-label="${t('removePerson')} ${label}" class="px-4 py-2 min-h-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#222422] text-sm font-bold transition">
+                <button type="button" onclick="removeShift(${idx})" aria-label="${t('removePerson')} ${label}" class="px-4 py-2 min-h-[44px] rounded-full border border-[#e5e5ea] bg-[#f2f2f7] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#1c1c1e] text-sm font-bold transition">
                   ${t('removePerson')}
                 </button>
               </div>
@@ -1251,7 +1260,7 @@
               </label>
             </div>
 
-            <div class="${isCol ? 'hidden' : ''} mt-4 pt-3 border-t border-[#e3e6da] flex flex-wrap items-center gap-2">
+            <div class="${isCol ? 'hidden' : ''} mt-4 pt-3 border-t border-[#e5e5ea] flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold text-zinc-700">${t('ncSection')}</span>
               ${ncItems}
               <button type="button" onclick="addNcBlock(${idx})" class="px-4 py-1.5 min-h-[44px] rounded-full border border-dashed border-[#d9b45b] bg-[#fdf3dc] hover:bg-[#f9e7be] text-[#92400e] text-xs sm:text-sm font-bold transition">${t('addNcBtn')}</button>
@@ -1280,13 +1289,13 @@
       }
 
       const tone = (st) => st === 'green'
-        ? 'border-[#b8e8cf] bg-[#e3f6ec] text-[#065f46]'
-        : (st === 'amber' ? 'border-[#f5dfa8] bg-[#fdf3dc] text-[#92400e]'
-        : (st === 'red' ? 'border-[#f8c6ce] bg-[#fce9ec] text-[#9f1239]'
-        : (st === 'indigo' ? 'border-[#d4d8ff] bg-[#eef0ff] text-[#2d2a85]'
-        : (st === 'sky' ? 'border-[#e3e6da] bg-white text-[#222422]'
-        : (st === 'violet' ? 'border-[#e3e6da] bg-white text-[#222422]'
-        : 'border-[#e3e6da] bg-white text-[#222422]')))));
+        ? 'border-[#b9ebc6] bg-[#eaf9ee] text-[#1b7f37]'
+        : (st === 'amber' ? 'border-[#ffdba8] bg-[#fff4e5] text-[#a84b00]'
+        : (st === 'red' ? 'border-[#ffc7c4] bg-[#ffeceb] text-[#c81e1e]'
+        : (st === 'indigo' ? 'border-[#c7dfff] bg-[#eef5ff] text-[#0055b3]'
+        : (st === 'sky' ? 'border-[#e5e5ea] bg-white text-[#1c1c1e]'
+        : (st === 'violet' ? 'border-[#e5e5ea] bg-white text-[#1c1c1e]'
+        : 'border-[#e5e5ea] bg-white text-[#1c1c1e]')))));
 
       const ncOver = res.ncPct > c.ncBudgetPct;
       const ncBarPct = c.ncBudgetPct > 0 ? Math.min(100, Math.round((res.ncPct / c.ncBudgetPct) * 100)) : (res.ncPct > 0 ? 100 : 0);
@@ -1326,7 +1335,7 @@
               ${isErr ? icon('xCircle', 'text-red-700 inline-flex') : icon('alert', 'text-amber-700 inline-flex')}
               <span>${isErr ? (currentLang === 'en' ? `Found ${res.violations.length} rule issue(s) to fix` : `พบจุดที่ต้องแก้ไข ${res.violations.length} เรื่อง`) : (currentLang === 'en' ? `${res.warnings.length} warning(s) to review` : `มีข้อแนะนำเพิ่มเติม ${res.warnings.length} เรื่อง`)}</span>
             </div>
-            <button type="button" onclick="toggleBannerDetails()" class="px-4 py-1.5 min-h-[44px] rounded-full bg-white border border-[#e0e3d7] text-sm font-bold text-[#222422] hover:bg-[#f2f3ec] whitespace-nowrap">${bannerExpanded ? t('hideDetails') : `${t('showDetails')} (${count})`}</button>
+            <button type="button" onclick="toggleBannerDetails()" class="px-4 py-1.5 min-h-[44px] rounded-full bg-white border border-[#d1d1d6] text-sm font-bold text-[#1c1c1e] hover:bg-[#f2f2f7] whitespace-nowrap">${bannerExpanded ? t('hideDetails') : `${t('showDetails')} (${count})`}</button>
           </div>
           ${(() => {
             const fixes = [];
@@ -1345,7 +1354,7 @@
       tGrid.style.minWidth = `${Math.max(680, cols * 30)}px`;
       tGrid.innerHTML = res.timeline.map(sl => {
         const blocks = [
-          ...Array(sl.floor).fill(`<div class="h-6 rounded-md bg-[#222422] text-white text-[11px] font-bold flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">${t('floorCell')}</div>`),
+          ...Array(sl.floor).fill(`<div class="h-6 rounded-md bg-[#1c1c1e] text-white text-[11px] font-bold flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">${t('floorCell')}</div>`),
           ...Array(sl.nc).fill(`<div class="h-6 rounded bg-amber-100 text-amber-900 border border-amber-400 text-[11px] font-bold flex items-center justify-center">${t('ncCell')}</div>`),
           ...Array(sl.brk).fill(`<div class="h-6 rounded bg-teal-50 text-teal-900 border border-dashed border-teal-500 text-[11px] font-bold flex items-center justify-center">${t('brkCell')}</div>`)
         ].join('');
@@ -1364,7 +1373,7 @@
       gGrid.style.gridTemplateColumns = `128px repeat(${cols}, minmax(26px, 1fr))`;
       gGrid.style.minWidth = `${128 + cols * 28}px`;
       let oN = 0, mN = 0, cN = 0;
-      const gHead = `<div class="text-xs font-bold text-[#5d6359] h-7 flex items-center">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold h-7 flex items-center justify-center rounded-md ${sl.isPeak ? 'bg-[#fdf3dc] text-[#92400e] border border-[#f5dfa8]' : 'text-[#5d6359]'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
+      const gHead = `<div class="text-xs font-bold text-[#6c6c70] h-7 flex items-center">${t('empCol')}</div>` + res.timeline.map(sl => `<div class="tabular-nums text-[11px] font-bold h-7 flex items-center justify-center rounded-md ${sl.isPeak ? 'bg-[#fdf3dc] text-[#92400e] border border-[#f5dfa8]' : 'text-[#6c6c70]'}" title="${sl.label}${sl.isPeak ? ' • ' + t('peakWord') : ''}">${sl.label.endsWith(':00') ? sl.label.slice(0,2) : ''}</div>`).join('');
       const gRows = getOrderedShifts().map(({ s }) => {
         const name = s.type === 'OPEN' ? `${t('morningShift')} #${++oN}` : (s.type === 'MID' ? `${t('midShift') || 'MID'} #${++mN}` : `${t('afternoonShift')} #${++cN}`);
         const cells = res.timeline.map(sl => {
@@ -1407,7 +1416,7 @@
       const name = document.getElementById('scenario-name').value.trim();
       if (!name) return showToast(currentLang === 'en' ? 'Please enter a plan name first' : 'กรุณาตั้งชื่อแผนก่อนกดบันทึกครับ');
       const write = () => {
-        state.scenarios[name] = { employees: clone(state.employees), weeklyRoster: clone(state.weeklyRoster), dailyForecast: clone(state.dailyForecast), ncBudgetPct: state.config.ncBudgetPct };
+        state.scenarios[name] = { employees: clone(state.employees), weeklyRoster: clone(state.weeklyRoster), weeklyUnavailable: clone(state.weeklyUnavailable || {}), dailyForecast: clone(state.dailyForecast), ncBudgetPct: state.config.ncBudgetPct };
         selectedScenarioName = name; document.getElementById('scenario-name').value = '';
         saveState(); renderScenarioOptions(); showToast(currentLang === 'en' ? `Saved "${name}"` : `บันทึกแผน "${name}" แล้ว`);
       };
@@ -1420,6 +1429,7 @@
       if (!sc) return showToast(currentLang === 'en' ? 'Plan not found' : 'ไม่พบแผนที่เลือกครับ');
       selectedScenarioName = name;
       state.employees = clone(sc.employees); state.weeklyRoster = clone(sc.weeklyRoster);
+      state.weeklyUnavailable = clone(sc.weeklyUnavailable || {});
       state.dailyForecast = clone(sc.dailyForecast); state.config.ncBudgetPct = sc.ncBudgetPct ?? state.config.ncBudgetPct;
       state = normalizeState(state); saveState(); syncInputs(); renderAll(); showToast(currentLang === 'en' ? `Loaded "${name}"` : `เปิดแผน "${name}" แล้ว`);
     }
@@ -1454,7 +1464,7 @@
 
     
     // =========================================================================
-    // PHASE 1 (v2.0.2): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
+    // PHASE 1 (v2.1.1): WEEKLY ROLE FILTER, KEYBOARD SHORTCUTS & MOBILE CARDS
     // =========================================================================
     let weeklyRoleFilter = 'ALL';
     let weeklyClipboardShift = null;
@@ -1470,8 +1480,8 @@
         wrap.querySelectorAll('button[data-role-filter]').forEach(btn => {
           const active = btn.getAttribute('data-role-filter') === weeklyRoleFilter;
           btn.className = active
-            ? 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#222422] text-white transition'
-            : 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#222422] border border-[#e0e3d7] transition';
+            ? 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#1c1c1e] text-white transition'
+            : 'px-3 min-h-[36px] rounded-full text-xs font-bold bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] border border-[#d1d1d6] transition';
         });
       }
       renderWeekly();
@@ -1549,9 +1559,9 @@
       }
 
       const modeBar = `
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-white border border-[#e3e6da]">
-          <button type="button" onclick="setMobileWeeklyMode('daily')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'daily' ? 'bg-[#222422] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f3ec]'}">รายวัน (Daily Cards)</button>
-          <button type="button" onclick="setMobileWeeklyMode('myshift')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'myshift' ? 'bg-[#222422] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f3ec]'}">กะของฉัน (My Shift)</button>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-white border border-[#e5e5ea]">
+          <button type="button" onclick="setMobileWeeklyMode('daily')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'daily' ? 'bg-[#1c1c1e] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f2f7]'}">รายวัน (Daily Cards)</button>
+          <button type="button" onclick="setMobileWeeklyMode('myshift')" class="min-h-[44px] rounded-full text-xs font-bold transition ${mobileWeeklyMode === 'myshift' ? 'bg-[#1c1c1e] text-white shadow-sm' : 'text-[#4e534a] hover:bg-[#f2f2f7]'}">กะของฉัน (My Shift)</button>
         </div>
       `;
 
@@ -1573,12 +1583,12 @@
           const v = plan[dIdx] || 'OFF';
           const barClr = v === 'OPEN' ? 'bg-[#0f766e]' : (v === 'MID' ? 'bg-[#b45309]' : (v === 'CLOSE' ? 'bg-[#3730a3]' : (v === 'PART' ? 'bg-teal-500' : 'bg-zinc-300')));
           return `
-            <div class="rounded-2xl bg-white border border-[#e3e6da] p-3 flex items-center justify-between gap-3">
+            <div class="rounded-2xl bg-white border border-[#e5e5ea] p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-1.5 h-9 rounded-full shrink-0 ${barClr}"></span>
                 <div>
-                  <div class="text-sm font-bold text-[#222422]">${t('dayPrefix')}${dayName(dIdx)}</div>
-                  <div class="text-xs text-[#5d6359] tabular-nums">${getShiftHrsByType(v)} ${t('hrUnit')}</div>
+                  <div class="text-sm font-bold text-[#1c1c1e]">${t('dayPrefix')}${dayName(dIdx)}</div>
+                  <div class="text-xs text-[#6c6c70] tabular-nums">${getShiftHrsByType(v)} ${t('hrUnit')}</div>
                 </div>
               </div>
               <select aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="min-h-[44px] min-w-[132px] px-3 rounded-xl border text-xs font-bold ${shiftStyle(v)}">
@@ -1594,16 +1604,16 @@
 
         container.innerHTML = `
           ${modeBar}
-          <div class="rounded-2xl bg-white border border-[#e3e6da] p-3.5 space-y-3">
+          <div class="rounded-2xl bg-white border border-[#e5e5ea] p-3.5 space-y-3">
             <label class="block">
-              <span class="text-xs font-bold text-[#5d6359]">เลือกชื่อพนักงาน</span>
+              <span class="text-xs font-bold text-[#6c6c70]">เลือกชื่อพนักงาน</span>
               <select aria-label="Select employee for My Shift" onchange="setMyShiftEmp(this.value)" class="easy-input mt-1 w-full px-3 text-sm font-bold">
                 ${state.employees.map(e => `<option value="${escapeHtml(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.role})</option>`).join('')}
               </select>
             </label>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#eceee4] text-xs font-bold">
               <span class="px-2.5 py-1 rounded-full border ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
-              <span class="tabular-nums ${over ? 'text-[#9f1239]' : 'text-[#222422]'}">รวม ${totalHrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')} • ทำงาน ${workDays} วัน</span>
+              <span class="tabular-nums ${over ? 'text-[#9f1239]' : 'text-[#1c1c1e]'}">รวม ${totalHrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')} • ทำงาน ${workDays} วัน</span>
             </div>
           </div>
           <div class="space-y-2">${dayCards}</div>
@@ -1619,9 +1629,9 @@
         const active = dIdx === mobileWeeklyDayIdx;
         const ok = s.hasOpenKh && s.hasCloseKh && s.headcount >= state.config.manpowerDaily;
         return `
-          <button type="button" onclick="setMobileWeeklyDay(${dIdx})" class="min-h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition ${active ? 'bg-[#222422] text-white border-[#222422] shadow-sm' : 'bg-white text-[#222422] border-[#e3e6da]'}">
+          <button type="button" onclick="setMobileWeeklyDay(${dIdx})" class="min-h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition ${active ? 'bg-[#1c1c1e] text-white border-[#1c1c1e] shadow-sm' : 'bg-white text-[#1c1c1e] border-[#e5e5ea]'}">
             <span class="text-xs font-bold">${dayName(dIdx)}</span>
-            <span class="text-[10px] font-bold tabular-nums flex items-center gap-1 ${active ? 'text-white/80' : 'text-[#5d6359]'}">
+            <span class="text-[10px] font-bold tabular-nums flex items-center gap-1 ${active ? 'text-white/80' : 'text-[#6c6c70]'}">
               <span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500'}"></span>${s.headcount}
             </span>
           </button>
@@ -1644,14 +1654,14 @@
         const warnTag = cf && cf.unavail ? '<span class="px-2 py-0.5 rounded-full bg-[#fce9ec] text-[#9f1239] text-[10px] font-bold">ชนวันลา</span>'
           : (cf && cf.rest ? '<span class="px-2 py-0.5 rounded-full bg-[#fdf3dc] text-[#92400e] text-[10px] font-bold">CLOSE→OPEN</span>' : '');
         return `
-          <div class="rounded-2xl bg-white border ${cf && cf.unavail ? 'border-[#9f1239]' : (cf && cf.rest ? 'border-[#d97706]' : 'border-[#e3e6da]')} p-3 flex items-center justify-between gap-2.5 ${v === 'OFF' ? 'opacity-75' : ''}">
+          <div class="rounded-2xl bg-white border ${cf && cf.unavail ? 'border-[#9f1239]' : (cf && cf.rest ? 'border-[#d97706]' : 'border-[#e5e5ea]')} p-3 flex items-center justify-between gap-2.5 ${v === 'OFF' ? 'opacity-75' : ''}">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm font-bold text-[#222422] truncate">${escapeHtml(emp.name)}</span>
+                <span class="text-sm font-bold text-[#1c1c1e] truncate">${escapeHtml(emp.name)}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
                 ${warnTag}
               </div>
-              <div class="text-xs mt-0.5 tabular-nums ${over ? 'text-[#9f1239] font-bold' : 'text-[#5d6359]'}">สัปดาห์นี้ ${hrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')}${over ? ' (OT)' : ''}</div>
+              <div class="text-xs mt-0.5 tabular-nums ${over ? 'text-[#9f1239] font-bold' : 'text-[#6c6c70]'}">สัปดาห์นี้ ${hrs} / ${emp.maxWeeklyHrs} ${t('hrUnit')}${over ? ' (OT)' : ''}</div>
             </div>
             <select aria-label="${escapeHtml(emp.name)} ${dayName(mobileWeeklyDayIdx)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${mobileWeeklyDayIdx},this.value)" class="min-h-[44px] min-w-[126px] px-2.5 rounded-xl border text-xs font-bold shrink-0 ${shiftStyle(v)}">
               <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
@@ -1667,11 +1677,11 @@
       container.innerHTML = `
         ${modeBar}
         <div class="grid grid-cols-7 gap-1">${dayPills}</div>
-        <div class="rounded-xl bg-white border border-[#e3e6da] px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
+        <div class="rounded-xl bg-white border border-[#e5e5ea] px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
           <div class="flex items-center gap-2">
-            <button type="button" aria-label="วันก่อนหน้า" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx - 1})" class="w-8 h-8 rounded-full bg-[#f2f3ec] text-[#222422] flex items-center justify-center">‹</button>
-            <span class="text-sm text-[#222422]">${t('dayPrefix')}${dayName(mobileWeeklyDayIdx)} • ${ds.headcount} ${t('personUnit')}</span>
-            <button type="button" aria-label="วันถัดไป" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx + 1})" class="w-8 h-8 rounded-full bg-[#f2f3ec] text-[#222422] flex items-center justify-center">›</button>
+            <button type="button" aria-label="วันก่อนหน้า" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx - 1})" class="w-8 h-8 rounded-full bg-[#f2f2f7] text-[#1c1c1e] flex items-center justify-center">‹</button>
+            <span class="text-sm text-[#1c1c1e]">${t('dayPrefix')}${dayName(mobileWeeklyDayIdx)} • ${ds.headcount} ${t('personUnit')}</span>
+            <button type="button" aria-label="วันถัดไป" onclick="setMobileWeeklyDay(${mobileWeeklyDayIdx + 1})" class="w-8 h-8 rounded-full bg-[#f2f2f7] text-[#1c1c1e] flex items-center justify-center">›</button>
           </div>
           <span class="px-2.5 py-1 rounded-full ${khOk ? 'bg-[#e3f6ec] text-[#065f46]' : 'bg-[#fce9ec] text-[#9f1239]'}">${khOk ? 'Keyholder ครบ' : 'ขาด Keyholder'}</span>
         </div>
@@ -1681,7 +1691,7 @@
 
     
     // =========================================================================
-    // PHASE 2 (v2.0.2): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
+    // PHASE 2 (v2.1.1): LABOR RULE GUARDRAILS & STAFF AVAILABILITY
     // =========================================================================
     function getEmpUnavailable(empId) {
       if (!state.weeklyUnavailable || typeof state.weeklyUnavailable !== 'object') state.weeklyUnavailable = {};
@@ -1794,7 +1804,7 @@
         badge.textContent = `${totalMarked} วันที่ระบุลา`;
         badge.className = totalMarked > 0
           ? 'px-2.5 py-0.5 rounded-full bg-[#fce9ec] text-[#9f1239] text-xs font-bold'
-          : 'px-2.5 py-0.5 rounded-full bg-[#f2f3ec] text-[#5d6359] text-xs font-bold';
+          : 'px-2.5 py-0.5 rounded-full bg-[#f2f2f7] text-[#6c6c70] text-xs font-bold';
       }
       if (grid) {
         grid.innerHTML = state.employees.map(emp => {
@@ -1805,13 +1815,13 @@
             const clash = isU && (plan[dIdx] && plan[dIdx] !== 'OFF');
             const cls = clash
               ? 'bg-[#9f1239] text-white border-[#9f1239]'
-              : (isU ? 'bg-[#fce9ec] text-[#9f1239] border-[#f5c2c9]' : 'bg-[#f2f3ec] hover:bg-[#e6e8dd] text-[#4e534a] border-[#e0e3d7]');
+              : (isU ? 'bg-[#fce9ec] text-[#9f1239] border-[#f5c2c9]' : 'bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#4e534a] border-[#d1d1d6]');
             return `<button type="button" onclick="toggleWeeklyUnavailable('${escapeHtml(emp.id)}',${dIdx})" aria-pressed="${isU}" title="${isU ? 'ลา/ไม่สะดวก (กดเพื่อยกเลิก)' : 'กดเพื่อระบุวันลา/ไม่สะดวก'}" class="min-h-[40px] rounded-xl border text-xs font-bold transition ${cls}">${dayName(dIdx)}${isU ? ' ×' : ''}</button>`;
           }).join('');
           return `
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#eceee4] last:border-b-0 last:pb-0">
               <div class="flex items-center gap-2 min-w-[160px]">
-                <span class="text-xs sm:text-sm font-bold text-[#222422] truncate">${escapeHtml(emp.name)}</span>
+                <span class="text-xs sm:text-sm font-bold text-[#1c1c1e] truncate">${escapeHtml(emp.name)}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${emp.role}</span>
               </div>
               <div class="grid grid-cols-7 gap-1.5 flex-1 max-w-lg">${pills}</div>
@@ -1828,7 +1838,7 @@
 
     
     // =========================================================================
-    // PHASE 3 (v2.0.2): LOCK SHIFT, AI BADGE & LIVE ANALYTICS DASHBOARD
+    // PHASE 3 (v2.1.1): LOCK SHIFT, AI BADGE & LIVE ANALYTICS DASHBOARD
     // =========================================================================
     function toggleShiftLock(idx) {
       const s = state.shifts[idx]; if (!s) return;
@@ -1896,10 +1906,10 @@
       const ncBud = state.config.ncBudgetPct || 12;
 
       kpiEl.innerHTML = `
-        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Total Scheduled Hours</div><div class="text-2xl font-extrabold text-[#222422] tabular-nums mt-1">${totalHrs.toFixed(0)}h</div><div class="text-xs font-semibold text-[#5d6359] mt-1">vs Target C. ${totalTarget.toFixed(1)}h</div></div>
-        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Average VTI%</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${Math.abs(vtiPct) <= tol ? 'text-[#065f46]' : 'text-[#92400e]'}">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#5d6359] mt-1">Tolerance ±${tol.toFixed(1)}%</div></div>
-        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Active Shifts</div><div class="text-2xl font-extrabold text-[#222422] tabular-nums mt-1">${totalShifts}</div><div class="text-xs font-semibold text-[#5d6359] mt-1">${khShifts} keyholder shifts</div></div>
-        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#5d6359]">Daily NC% Share</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${ncPct <= ncBud ? 'text-[#065f46]' : 'text-[#9f1239]'}">${ncPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#5d6359] mt-1">Budget ≤ ${ncBud.toFixed(1)}%</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#6c6c70]">Total Scheduled Hours</div><div class="text-2xl font-extrabold text-[#1c1c1e] tabular-nums mt-1">${totalHrs.toFixed(0)}h</div><div class="text-xs font-semibold text-[#6c6c70] mt-1">vs Target C. ${totalTarget.toFixed(1)}h</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#6c6c70]">Average VTI%</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${Math.abs(vtiPct) <= tol ? 'text-[#065f46]' : 'text-[#92400e]'}">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#6c6c70] mt-1">Tolerance ±${tol.toFixed(1)}%</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#6c6c70]">Active Shifts</div><div class="text-2xl font-extrabold text-[#1c1c1e] tabular-nums mt-1">${totalShifts}</div><div class="text-xs font-semibold text-[#6c6c70] mt-1">${khShifts} keyholder shifts</div></div>
+        <div class="card kpi-card p-4"><div class="text-xs font-bold text-[#6c6c70]">Daily NC% Share</div><div class="text-2xl font-extrabold tabular-nums mt-1 ${ncPct <= ncBud ? 'text-[#065f46]' : 'text-[#9f1239]'}">${ncPct.toFixed(1)}%</div><div class="text-xs font-semibold text-[#6c6c70] mt-1">Budget ≤ ${ncBud.toFixed(1)}%</div></div>
       `;
 
       // Render Chart.js graphs when Chart global is loaded & canvas exists
@@ -1920,7 +1930,7 @@
                 { label: 'MID', data: dailyByType.MID, backgroundColor: '#b45309', stack: 'h', borderRadius: 4 },
                 { label: 'CLOSE', data: dailyByType.CLOSE, backgroundColor: '#3730a3', stack: 'h', borderRadius: 4 },
                 { label: 'PART', data: dailyByType.PART, backgroundColor: '#64748b', stack: 'h', borderRadius: 4 },
-                { label: 'Target C.', data: targetArr, type: 'line', borderColor: '#222422', borderWidth: 2, borderDash: [5,4], pointRadius: 3.5, pointBackgroundColor: '#fff', tension: 0.25 }
+                { label: 'Target C.', data: targetArr, type: 'line', borderColor: '#1c1c1e', borderWidth: 2, borderDash: [5,4], pointRadius: 3.5, pointBackgroundColor: '#fff', tension: 0.25 }
               ]
             },
             options: { responsive: true, maintainAspectRatio: false, animation: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } } }
@@ -1948,8 +1958,8 @@
             data: {
               labels: rows.map(r => `${r.name} (${r.role})`),
               datasets: [
-                { label: 'Scheduled Hours', data: rows.map(r => r.scheduledHrs), backgroundColor: '#222422', borderRadius: 5 },
-                { label: 'Max Limit', data: rows.map(r => r.maxHrs), backgroundColor: '#d9ddd0', borderRadius: 5 }
+                { label: 'Scheduled Hours', data: rows.map(r => r.scheduledHrs), backgroundColor: '#1c1c1e', borderRadius: 5 },
+                { label: 'Max Limit', data: rows.map(r => r.maxHrs), backgroundColor: '#d1d1d6', borderRadius: 5 }
               ]
             },
             options: { responsive: true, maintainAspectRatio: false, animation: false, indexAxis: 'y', scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
@@ -1968,7 +1978,7 @@
       tblEl.innerHTML = `
         <table class="w-full min-w-[680px] border-collapse text-xs sm:text-sm">
           <thead>
-            <tr class="bg-[#fafbf7] border-b border-[#e3e6da] text-left text-[#5d6359] text-xs font-bold">
+            <tr class="bg-[#ffffff] border-b border-[#e5e5ea] text-left text-[#6c6c70] text-xs font-bold">
               <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('name')">Staff${arrIcon('name')}</th>
               <th class="p-2.5 cursor-pointer" onclick="sortDashboardTable('role')">Role${arrIcon('role')}</th>
               <th class="p-2.5">Shifts (OPEN / MID / CLOSE / PART)</th>
@@ -1981,11 +1991,11 @@
             ${sorted.map(r => {
               const chips = ['OPEN','MID','CLOSE','PART'].filter(k => r.counts[k] > 0).map(k => `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold text-white mr-1 ${chipClr[k]}">${k} ${r.counts[k]}</span>`).join('') || '—';
               const stCls = r.status === 'Over' ? 'bg-[#fce9ec] text-[#9f1239]' : (r.status === 'Under' ? 'bg-[#fdf3dc] text-[#92400e]' : 'bg-[#e3f6ec] text-[#065f46]');
-              return `<tr class="hover:bg-[#fafbf7]">
-                <td class="p-2.5 font-bold text-[#222422]">${escapeHtml(r.name)}</td>
+              return `<tr class="hover:bg-[#ffffff]">
+                <td class="p-2.5 font-bold text-[#1c1c1e]">${escapeHtml(r.name)}</td>
                 <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-xs font-bold ${ROLE_BADGE[r.role] || ROLE_BADGE.HL}">${r.role}</span></td>
                 <td class="p-2.5">${chips}</td>
-                <td class="p-2.5 font-bold tabular-nums">${r.scheduledHrs}h <span class="text-[#5d6359] font-normal">/ ${r.maxHrs}h</span></td>
+                <td class="p-2.5 font-bold tabular-nums">${r.scheduledHrs}h <span class="text-[#6c6c70] font-normal">/ ${r.maxHrs}h</span></td>
                 <td class="p-2.5 font-bold tabular-nums">${r.utilPct}%</td>
                 <td class="p-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${stCls}">${r.status}</span></td>
               </tr>`;
@@ -2019,7 +2029,7 @@
           const cf = guardrails.cellFlags[`${emp.id}:${dIdx}`];
           const warnRing = cf && cf.unavail ? ' ring-2 ring-[#9f1239] ring-offset-1' : (cf && cf.rest ? ' ring-2 ring-[#d97706] ring-offset-1' : '');
           const warnTitle = cf && cf.unavail ? ' title="ชนวันลา/ไม่สะดวก"' : (cf && cf.rest ? ' title="พักระหว่างกะน้อย (CLOSE → OPEN)"' : '');
-          return `<td class="p-1.5 border-b border-[#e3e6da]"><select data-wrow="${vRow}" data-wcol="${dIdx}" data-empid="${escapeHtml(emp.id)}" aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}"${warnTitle} onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}${warnRing}">
+          return `<td class="p-1.5 border-b border-[#e5e5ea]"><select data-wrow="${vRow}" data-wcol="${dIdx}" data-empid="${escapeHtml(emp.id)}" aria-label="${escapeHtml(emp.name)} ${dayName(dIdx)}"${warnTitle} onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[44px] px-2 rounded-md border text-xs sm:text-sm font-bold ${cls}${warnRing}">
             <option value="OPEN" ${v === 'OPEN' ? 'selected' : ''}>${t('optOpen')}</option>
             <option value="MID" ${v === 'MID' ? 'selected' : ''}>${t('optMid') || 'MID (8h)'}</option>
             <option value="CLOSE" ${v === 'CLOSE' ? 'selected' : ''}>${t('optClose')}</option>
@@ -2029,26 +2039,26 @@
         }).join('');
         const barPct = emp.maxWeeklyHrs > 0 ? Math.min(100, Math.round((hrs / emp.maxWeeklyHrs) * 100)) : 0;
         return `
-          <tr class="hover:bg-[#f2f3ec] transition">
-            <td class="p-2.5 border-b border-[#e3e6da] bg-white sticky left-0 z-10">
+          <tr class="hover:bg-[#f2f2f7] transition">
+            <td class="p-2.5 border-b border-[#e5e5ea] bg-white sticky left-0 z-10">
               <div class="flex gap-2 items-center">
                 <input type="text" value="${escapeHtml(emp.name)}" onchange="updateEmployee(${idx},'name',this.value)" class="easy-input flex-1 min-w-[120px] px-2.5 rounded-md text-sm font-bold" />
                 <select aria-label="Role ${escapeHtml(emp.name)}" onchange="updateEmployee(${idx},'role',this.value)" class="min-h-[44px] px-2 rounded-md border text-xs font-bold ${ROLE_BADGE[emp.role] || ROLE_BADGE.HL}">${ROLES.map(r => `<option value="${r}" ${emp.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
               </div>
             </td>
-            <td class="p-1.5 border-b border-[#e3e6da] text-center"><input type="number" min="8" max="60" value="${emp.maxWeeklyHrs}" onchange="updateEmployee(${idx},'maxWeeklyHrs',Math.max(8,Math.min(60,Number(this.value)||40)))" class="easy-input w-16 px-1.5 rounded-md text-center font-bold tabular-nums" /></td>
+            <td class="p-1.5 border-b border-[#e5e5ea] text-center"><input type="number" min="8" max="60" value="${emp.maxWeeklyHrs}" onchange="updateEmployee(${idx},'maxWeeklyHrs',Math.max(8,Math.min(60,Number(this.value)||40)))" class="easy-input w-16 px-1.5 rounded-md text-center font-bold tabular-nums" /></td>
             ${cells}
-            <td class="p-2 border-b border-[#e3e6da] text-center">
+            <td class="p-2 border-b border-[#e5e5ea] text-center">
               <div class="tabular-nums font-bold ${over ? 'text-amber-800' : 'text-zinc-900'} flex items-center justify-center gap-1">${hrs} ${t('hrUnit')}${over ? icon('alert', 'inline-flex text-amber-700') : ''}</div>
               <div class="mt-1 h-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-amber-500' : 'bg-zinc-900'}" style="width:${barPct}%"></div></div>${plan.every(v => v !== 'OFF') ? '<div class="mt-1 text-[10px] font-bold text-[#92400e]">0 วันหยุด</div>' : ''}
             </td>
-            <td class="p-1.5 border-b border-[#e3e6da] text-center no-print"><button type="button" onclick="removeEmployee(${idx})" aria-label="${t('delBtn')} ${escapeHtml(emp.name)}" class="px-3.5 py-2 min-h-[44px] rounded-full border border-[#e3e6da] bg-[#f2f3ec] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#222422] font-bold text-xs">${t('delBtn')}</button></td>
+            <td class="p-1.5 border-b border-[#e5e5ea] text-center no-print"><button type="button" onclick="removeEmployee(${idx})" aria-label="${t('delBtn')} ${escapeHtml(emp.name)}" class="px-3.5 py-2 min-h-[44px] rounded-full border border-[#e5e5ea] bg-[#f2f2f7] hover:bg-[#fce9ec] hover:border-[#f8c6ce] hover:text-[#9f1239] text-[#1c1c1e] font-bold text-xs">${t('delBtn')}</button></td>
           </tr>
         `;
       }).join('');
 
       tbl.innerHTML = `
-        <thead><tr class="bg-zinc-100 text-zinc-700 text-xs sm:text-sm font-bold border-b border-[#e3e6da]">
+        <thead><tr class="bg-zinc-100 text-zinc-700 text-xs sm:text-sm font-bold border-b border-[#e5e5ea]">
           <th class="p-3 text-left sticky left-0 bg-zinc-100 z-20">${t('thEmp')}</th>
           <th class="p-3">${t('thMax')}</th>
           ${WEEK_DAYS.map((_, i) => `<th class="p-3">${t('dayPrefix')}${dayName(i)}</th>`).join('')}
@@ -2057,12 +2067,12 @@
         </tr></thead>
         <tbody>${body}</tbody>
         <tfoot>
-          <tr class="bg-zinc-100 font-bold border-t border-[#e3e6da] text-sm">
+          <tr class="bg-zinc-100 font-bold border-t border-[#e5e5ea] text-sm">
             <td colspan="2" class="p-3 text-right text-zinc-700">${t('headcountRow')}</td>
             ${dayStats.map(ds => `<td class="p-3 text-center ${ds.headcount < state.config.manpowerDaily ? 'text-red-700' : 'text-zinc-900'}">${ds.headcount} ${t('personUnit')}</td>`).join('')}
             <td colspan="2" class="p-3 text-center text-zinc-900">${t('sumLabel')} ${totalPaid} ${t('hrUnit')}</td>
           </tr>
-          <tr class="bg-[#f2f3ec] text-xs font-bold border-t border-[#e3e6da]">
+          <tr class="bg-[#f2f2f7] text-xs font-bold border-t border-[#e5e5ea]">
             <td colspan="2" class="p-2.5 text-right text-zinc-600">${t('khRow')}</td>
             ${dayStats.map(ds => {
               const ok = ds.hasOpenKh && ds.hasCloseKh;
@@ -2144,22 +2154,22 @@
         const faHtml = fa === null ? '<span class="text-zinc-500">-</span>' : `<span class="inline-flex px-2.5 py-1 rounded-full border text-xs font-bold tabular-nums ${fa < 90 ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">${fa.toFixed(1)}%</span>`;
         const vtiPctDay = d.targetC > 0 ? (diff / d.targetC) * 100 : 0;
         return `
-          <tr class="hover:bg-[#f2f3ec] transition">
-            <td class="p-3 border-b border-[#e3e6da] font-bold text-center text-zinc-900">${t('dayPrefix')}${dayName(i)}</td>
-            <td class="p-2 border-b border-[#e3e6da] text-center"><input type="number" min="0" value="${d.adt}" onchange="updateForecast(${i},'adt',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums" /></td>
-            <td class="p-2 border-b border-[#e3e6da] text-center"><input type="number" min="0" placeholder="-" value="${d.actualAdt ?? ''}" onchange="updateForecast(${i},'actualAdt',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums" /></td>
-            <td class="p-2 border-b border-[#e3e6da] text-center">${faHtml}</td>
-            <td class="p-2 border-b border-[#e3e6da] text-center"><input type="number" min="0" step="0.01" value="${d.ipts}" onchange="updateForecast(${i},'ipts',this.value)" class="easy-input w-20 px-2 rounded-md text-center font-bold tabular-nums" /></td>
-            <td class="p-2 border-b border-[#e3e6da] text-center"><input type="number" min="0.1" step="0.1" value="${d.iplh}" onchange="updateForecast(${i},'iplh',this.value)" class="easy-input w-20 px-2 rounded-md text-center font-bold tabular-nums" /></td>
-            <td class="p-2 border-b border-[#e3e6da] text-center"><input type="number" min="0" step="0.5" value="${d.targetC}" onchange="updateForecast(${i},'targetC',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums border-zinc-400 bg-[#f2f3ec] text-zinc-950" /></td>
-            <td class="p-3 border-b border-[#e3e6da] text-center font-bold tabular-nums text-zinc-900">${dayPaid.toFixed(1)} ${t('hrUnit')}</td>
-            <td class="p-3 border-b border-[#e3e6da] text-center"><span class="inline-flex px-2.5 py-1 rounded-full border text-xs font-bold tabular-nums ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-300'}">${diff > 0 ? '+' : ''}${diff.toFixed(1)} ${t('hrUnit')} (${vtiPctDay > 0 ? '+' : ''}${vtiPctDay.toFixed(1)}%)</span></td>
+          <tr class="hover:bg-[#f2f2f7] transition">
+            <td class="p-3 border-b border-[#e5e5ea] font-bold text-center text-zinc-900">${t('dayPrefix')}${dayName(i)}</td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center"><input type="number" min="0" value="${d.adt}" onchange="updateForecast(${i},'adt',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums" /></td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center"><input type="number" min="0" placeholder="-" value="${d.actualAdt ?? ''}" onchange="updateForecast(${i},'actualAdt',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums" /></td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center">${faHtml}</td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center"><input type="number" min="0" step="0.01" value="${d.ipts}" onchange="updateForecast(${i},'ipts',this.value)" class="easy-input w-20 px-2 rounded-md text-center font-bold tabular-nums" /></td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center"><input type="number" min="0.1" step="0.1" value="${d.iplh}" onchange="updateForecast(${i},'iplh',this.value)" class="easy-input w-20 px-2 rounded-md text-center font-bold tabular-nums" /></td>
+            <td class="p-2 border-b border-[#e5e5ea] text-center"><input type="number" min="0" step="0.5" value="${d.targetC}" onchange="updateForecast(${i},'targetC',this.value)" class="easy-input w-24 px-2 rounded-md text-center font-bold tabular-nums border-zinc-400 bg-[#f2f2f7] text-zinc-950" /></td>
+            <td class="p-3 border-b border-[#e5e5ea] text-center font-bold tabular-nums text-zinc-900">${dayPaid.toFixed(1)} ${t('hrUnit')}</td>
+            <td class="p-3 border-b border-[#e5e5ea] text-center"><span class="inline-flex px-2.5 py-1 rounded-full border text-xs font-bold tabular-nums ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-300'}">${diff > 0 ? '+' : ''}${diff.toFixed(1)} ${t('hrUnit')} (${vtiPctDay > 0 ? '+' : ''}${vtiPctDay.toFixed(1)}%)</span></td>
           </tr>
         `;
       }).join('');
 
       document.getElementById('forecast-table').innerHTML = `
-        <thead><tr class="bg-zinc-100 text-zinc-700 text-xs sm:text-sm font-bold border-b border-[#e3e6da]">
+        <thead><tr class="bg-zinc-100 text-zinc-700 text-xs sm:text-sm font-bold border-b border-[#e5e5ea]">
           <th class="p-3">${t('fcDay')}</th><th class="p-3">${t('fcAdtPlan')}</th><th class="p-3">${t('fcAdtAct')}</th>
           <th class="p-3">${t('fcFa')}</th><th class="p-3">${t('fcIpts')}</th><th class="p-3">${t('fcIplh')}</th>
           <th class="p-3">${t('fcTarget')}</th><th class="p-3">${t('fcPaid')}</th><th class="p-3">${t('fcDiff')}</th>
@@ -2467,16 +2477,16 @@ async function openOptimizeModal() {
   const beforeRes = evaluateSchedule();
   const lockedCount = state.shifts.filter(s => s.locked).length;
   if (baEl) {
-    baEl.innerHTML = `<div class="rounded-2xl bg-[#f5f6f0] border border-[#e3e6da] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div><strong class="text-[#222422]">Before (แผนปัจจุบัน):</strong> หน้าร้าน <strong class="tabular-nums">${beforeRes.floorHrs.toFixed(1)}h</strong> • VTI <strong class="tabular-nums">${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%</strong> • NC <strong class="tabular-nums">${beforeRes.ncHrs.toFixed(1)}h</strong></div>
-      <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#d6dbce] font-bold text-[#222422]">Locked: ${lockedCount} / ${state.shifts.length} กะ</span>
+    baEl.innerHTML = `<div class="rounded-2xl bg-[#f2f2f7] border border-[#e5e5ea] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div><strong class="text-[#1c1c1e]">Before (แผนปัจจุบัน):</strong> หน้าร้าน <strong class="tabular-nums">${beforeRes.floorHrs.toFixed(1)}h</strong> • VTI <strong class="tabular-nums">${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%</strong> • NC <strong class="tabular-nums">${beforeRes.ncHrs.toFixed(1)}h</strong></div>
+      <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#d1d1d6] font-bold text-[#1c1c1e]">Locked: ${lockedCount} / ${state.shifts.length} กะ</span>
     </div>`;
   }
   if (!modal || !listEl || !engEl) return autoBalanceVTI();
 
   modal.classList.remove('hidden');
   engEl.textContent = 'กำลังคำนวณ 3 แผนทางเลือก...';
-  listEl.innerHTML = '<div class="p-6 text-center text-sm text-[#5d6359]">กำลังเรียก Optimizer...</div>';
+  listEl.innerHTML = '<div class="p-6 text-center text-sm text-[#6c6c70]">กำลังเรียก Optimizer...</div>';
 
   try {
     const resp = await fetch('/api/optimize', {
@@ -2495,26 +2505,26 @@ async function openOptimizeModal() {
       const vti = Number(m.vtiPct || 0);
       const badgeCls = Math.abs(vti) <= 3 ? 'bg-[#e3f6ec] text-[#065f46]' : (vti > 3 ? 'bg-[#fdf3dc] text-[#92400e]' : 'bg-[#fce9ec] text-[#9f1239]');
       return `
-        <div class="rounded-2xl border border-[#e3e6da] bg-[#fafbf7] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-2xl border border-[#e5e5ea] bg-[#ffffff] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-sm font-bold text-[#222422]">${escapeHtml(o.label)}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">After VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span><span class="text-[11px] font-semibold text-[#5d6359]">(จาก ${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%)</span>
+              <span class="text-sm font-bold text-[#1c1c1e]">${escapeHtml(o.label)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">After VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span><span class="text-[11px] font-semibold text-[#6c6c70]">(จาก ${beforeRes.vtiPct > 0 ? '+' : ''}${beforeRes.vtiPct.toFixed(1)}%)</span>
             </div>
-            <p class="text-xs text-[#5d6359]">${escapeHtml(o.summary)}</p>
-            <div class="flex flex-wrap gap-3 text-xs font-semibold text-[#222422] tabular-nums pt-1">
+            <p class="text-xs text-[#6c6c70]">${escapeHtml(o.summary)}</p>
+            <div class="flex flex-wrap gap-3 text-xs font-semibold text-[#1c1c1e] tabular-nums pt-1">
               <span>หน้าร้าน ${Number(m.floorHrs || 0).toFixed(1)} ชม.</span>
               <span>NC ${Number(m.ncHrs || 0).toFixed(1)} ชม.</span>
               <span>Peak ชน: ${m.peakViolations || 0}</span>
               <span>คนขาด: ${m.floorViolations || 0}</span>
             </div>
           </div>
-          <button type="button" onclick="applyOptimizeOption(${i})" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#222422] hover:bg-[#343734] text-white text-sm font-bold whitespace-nowrap">ใช้แผนนี้</button>
+          <button type="button" onclick="applyOptimizeOption(${i})" class="px-5 py-2.5 min-h-[44px] rounded-full bg-[#1c1c1e] hover:bg-[#343734] text-white text-sm font-bold whitespace-nowrap">ใช้แผนนี้</button>
         </div>
       `;
-    }).join('') || '<div class="p-4 text-sm text-[#5d6359]">ไม่พบแผนทางเลือก</div>';
+    }).join('') || '<div class="p-4 text-sm text-[#6c6c70]">ไม่พบแผนทางเลือก</div>';
   } catch (e) {
     engEl.textContent = 'ไม่สามารถเรียก /api/optimize ได้ — กดปุ่มด้านล่างเพื่อใช้ตัวจัดแบบด่วนในเครื่อง';
-    listEl.innerHTML = '<div class="p-4 rounded-xl bg-[#f2f3ec] text-sm text-[#222422]">ระบบยังทำงานแบบออฟไลน์หรือยังไม่ได้เชื่อม API</div>';
+    listEl.innerHTML = '<div class="p-4 rounded-xl bg-[#f2f2f7] text-sm text-[#1c1c1e]">ระบบยังทำงานแบบออฟไลน์หรือยังไม่ได้เชื่อม API</div>';
   }
 }

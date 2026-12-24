@@ -50,37 +50,52 @@ function fixPeakBreakAndNc(s, config) {
 }
 
 function heuristicOptimize(shifts, config, targetC, mode) {
-  const cloned = shifts.map(s => fixPeakBreakAndNc(s, config));
+  const cloned = shifts.map(s => s.locked
+    ? { ...s, ncBlocks: (s.ncBlocks || []).map(b => ({ ...b })) }
+    : fixPeakBreakAndNc(s, config)
+  );
+  const unlockedIndices = cloned.map((s, i) => (s.locked ? -1 : i)).filter(i => i >= 0);
   const goalHrs = mode === 'floor_first' ? Math.max(targetC, targetC + 1) : targetC;
   const maxSteps = 24;
 
   for (let step = 0; step < maxSteps; step++) {
+    if (!unlockedIndices.length) break;
     const m = evalScheduleMetrics(cloned, config, targetC);
     const diff = m.floorHrs - goalHrs;
     if (mode !== 'cost_save' && Math.abs(diff) <= 0.5) break;
     if (mode === 'cost_save' && diff <= 0 && m.floorViolations === 0) break;
 
     if (diff > 0.25) {
-      // Trim 30m from longest non-critical shift edge
-      const idx = cloned.reduce((best, s, i) => {
-        const len = s.end - s.start;
+      // Trim 30m from longest unlocked shift edge (OPEN / MID / CLOSE)
+      const idx = unlockedIndices.reduce((best, i) => {
+        const len = cloned[i].end - cloned[i].start;
         const bestLen = cloned[best].end - cloned[best].start;
         return len > bestLen ? i : best;
-      }, 0);
+      }, unlockedIndices[0]);
       const target = cloned[idx];
       if (target.end - target.start <= 240) break;
       if (target.type === 'OPEN') target.end -= SLOT_MIN;
-      else target.start += SLOT_MIN;
+      else if (target.type === 'MID') {
+        if (target.end - SLOT_MIN >= Math.max(config.peakEnd, target.start + 240)) target.end -= SLOT_MIN;
+        else if (target.start + SLOT_MIN <= Math.min(config.peakStart, target.end - 240)) target.start += SLOT_MIN;
+        else break;
+      } else {
+        target.start += SLOT_MIN;
+      }
     } else if (diff < -0.25) {
-      // Extend 30m on shortest shift within work bounds
-      const idx = cloned.reduce((best, s, i) => {
-        const len = s.end - s.start;
+      // Extend 30m on shortest unlocked shift within work bounds (OPEN / MID / CLOSE)
+      const idx = unlockedIndices.reduce((best, i) => {
+        const len = cloned[i].end - cloned[i].start;
         const bestLen = cloned[best].end - cloned[best].start;
         return len < bestLen ? i : best;
-      }, 0);
+      }, unlockedIndices[0]);
       const target = cloned[idx];
       if (target.type === 'OPEN' && target.end + SLOT_MIN <= config.workEnd) target.end += SLOT_MIN;
-      else if (target.type === 'CLOSE' && target.start - SLOT_MIN >= config.workStart) target.start -= SLOT_MIN;
+      else if (target.type === 'MID') {
+        if (target.end + SLOT_MIN <= config.workEnd) target.end += SLOT_MIN;
+        else if (target.start - SLOT_MIN >= config.workStart) target.start -= SLOT_MIN;
+        else break;
+      } else if (target.type === 'CLOSE' && target.start - SLOT_MIN >= config.workStart) target.start -= SLOT_MIN;
       else break;
     } else {
       break;

@@ -98,4 +98,28 @@ vm.runInContext(`
 const orderedTypes = ctx.getOrderedShifts().map(x => x.s.type);
 assert.strictEqual(orderedTypes.join(','), 'OPEN,MID,CLOSE', 'Shifts must display in OPEN > MID > CLOSE order');
 
-console.log('PASS: tests/core.test.js (v2.0.1) all assertions passed');
+// v2.1.0 MID shift autoBalanceVTI + Scenario weeklyUnavailable persistence
+vm.runInContext(`
+  state.shifts = [
+    { role: 'HL', type: 'MID', start: 480, end: 1020, breakStart: 660, ncBlocks: [], locked: false }
+  ];
+  state.wfm.targetC = 6.0;
+  state.config.vtiTarget = 0;
+`, ctx);
+const midEndBefore = vm.runInContext('state.shifts[0].end', ctx);
+ctx.autoBalanceVTI();
+assert.ok(vm.runInContext('state.shifts[0].end', ctx) < midEndBefore, 'autoBalanceVTI should trim unlocked MID shift when over target');
+
+vm.runInContext(`
+  state.weeklyUnavailable['emp-1'] = [true, false, false, false, false, false, false];
+`, ctx);
+makeEl('scenario-name').value = 'TestLeavePlan';
+ctx.saveScenario();
+vm.runInContext(`
+  state.weeklyUnavailable['emp-1'] = [false, false, false, false, false, false, false];
+`, ctx);
+makeEl('scenario-select').value = 'TestLeavePlan';
+ctx.loadScenario();
+assert.strictEqual(vm.runInContext("state.weeklyUnavailable['emp-1'][0]", ctx), true, 'loadScenario must restore weeklyUnavailable leave flags');
+
+console.log('PASS: tests/core.test.js (v2.1.0) all assertions passed');

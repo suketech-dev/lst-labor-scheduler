@@ -133,7 +133,7 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                             onChange={(e) =>
                               onUpdateStaffShift(st.id, dIdx, e.target.value as WeeklyShiftCode)
                             }
-                            className={`ln-input w-full text-center text-xs font-semibold ${
+                            className={`ln-input min-w-[104px] w-full !px-1.5 text-center text-xs font-semibold ${
                               conflict
                                 ? 'border-[var(--danger)] bg-[var(--danger-bg)] text-[var(--danger-text)]'
                                 : code === 'OPEN'

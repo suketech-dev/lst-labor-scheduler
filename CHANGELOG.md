@@ -1,3 +1,11 @@
+## [6.0.1] - 2026-12-24
+### Fixed — Mobile 360px Proportions & WCAG Touch Target Patch
+- Fixed Top Bar subtitle bleed behind right-side action buttons on 360px screens (`TopNav.tsx`).
+- Widened Weekly Roster shift `<select>` controls (`min-w-[92px]`) so `CLOSE` renders in full without clipping to `CLOS` (`WeeklyView.tsx`).
+- Upgraded `Remove NC block` and `+ Add NC` buttons to `>= 44×44px` mobile touch targets (`DailyView.tsx`).
+- Added missing semantic `.gh-pill-*` status badges and `.ln-btn-danger` styling in `src/styles/index.css` (0 hardcoded hex).
+- Added mobile-accessible `EN / TH` language segmented control inside `SettingsView.tsx`.
+
 ## [6.0.0] - 2026-12-24
 ### Changed — Frontend Migration to Vite + React + TypeScript + Compiled Tailwind CSS
 - Migrated Frontend from Zero-Build Vanilla HTML/JS + Tailwind CDN to **Vite 5 + React 18 + TypeScript 5 + Compiled Tailwind CSS 3 (PostCSS)** for production-ready tree-shaken builds with zero runtime CDN overhead.

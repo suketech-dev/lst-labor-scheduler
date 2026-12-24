@@ -84,8 +84,8 @@ export const TopNav: React.FC<TopNavProps> = ({
       <header className="ln-header sticky top-0 z-30 no-print">
         <div className="max-w-[1320px] mx-auto px-4 lg:px-8 py-2 flex items-center justify-between gap-3">
           {/* Left: Minimal Brand + Inline Workspace Tabs */}
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
+            <div className="flex items-center gap-2 min-w-0 lg:shrink-0 overflow-hidden">
               <span
                 className="w-6 h-6 rounded-md bg-[var(--btn-primary)] text-[var(--btn-primary-fg)] flex items-center justify-center text-[11px] font-bold tracking-tight"
                 aria-hidden="true"

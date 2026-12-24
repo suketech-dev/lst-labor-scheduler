@@ -6,6 +6,7 @@ import type { AppState, Lang, StoreConfig } from '../types/wfm';
 interface SettingsViewProps {
   state: AppState;
   lang: Lang;
+  onSetLang: (lang: Lang) => void;
   onUpdateConfig: (patch: Partial<StoreConfig>) => void;
   onSaveScenario: (name: string) => void;
   onLoadScenario: (idx: number) => void;
@@ -16,6 +17,7 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   state,
   lang,
+  onSetLang,
   onUpdateConfig,
   onSaveScenario,
   onLoadScenario,
@@ -143,6 +145,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Peak {fmtTime(state.config.peakStart)}–{fmtTime(state.config.peakEnd)}
               </span>
             </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+          <div>
+            <div className="text-[13px] font-medium text-[var(--fg)]">
+              {lang === 'th' ? 'ภาษาที่แสดงผล (Language)' : 'Display Language'}
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">
+              {lang === 'th' ? 'สลับภาษาได้สะดวกบนทั้งมือถือและเดสก์ท็อป' : 'Switch between English and Thai on mobile or desktop'}
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[var(--surface-2)] border border-[var(--border)]">
+            <button
+              type="button"
+              onClick={() => onSetLang('en')}
+              className={`ln-seg-btn px-3 text-xs font-semibold ${lang === 'en' ? 'active' : ''}`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetLang('th')}
+              className={`ln-seg-btn px-3 text-xs font-semibold ${lang === 'th' ? 'active' : ''}`}
+            >
+              TH
+            </button>
           </div>
         </div>
       </div>

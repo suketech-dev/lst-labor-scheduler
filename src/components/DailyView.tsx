@@ -547,14 +547,14 @@ export const DailyView: React.FC<DailyViewProps> = ({
                         s.ncBlocks.map((b, nIdx) => (
                           <span
                             key={`${b.start}-${b.end}-${nIdx}`}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--warning-bg)] text-[var(--warning-text)] border border-[var(--warning-border)] text-[11px] font-medium tabular-nums"
+                            className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-md bg-[var(--warning-bg)] text-[var(--warning-text)] border border-[var(--warning-border)] text-[11px] font-medium tabular-nums"
                           >
                             {b.label} {fmtTime(b.start)}–{fmtTime(b.end)}
                             <button
                               type="button"
                               aria-label="Remove NC block"
                               onClick={() => onRemoveNcBlock(s.id, nIdx)}
-                              className="ml-0.5 text-[var(--danger-text)] hover:opacity-75"
+                              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] lg:min-h-[24px] lg:min-w-[24px] -my-2 -mr-1 rounded-md text-[var(--danger-text)] hover:opacity-75"
                             >
                               <X size={11} />
                             </button>
@@ -564,7 +564,7 @@ export const DailyView: React.FC<DailyViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onAddNcBlock(s.id)}
-                        className="ml-auto text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+                        className="ln-btn ln-btn-secondary ml-auto text-xs px-3"
                       >
                         + Add NC
                       </button>

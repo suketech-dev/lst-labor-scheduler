@@ -557,7 +557,7 @@ export const App: React.FC = () => {
           <div
             id="offline-banner"
             role="status"
-            className="bg-[var(--warning-soft)] border-b border-[var(--border)] px-4 py-2 text-xs text-[var(--fg)] flex items-center justify-center gap-3"
+            className="bg-[var(--warning-bg)] border-b border-[var(--border)] px-4 py-2 text-xs text-[var(--fg)] flex items-center justify-center gap-3"
           >
             <WifiOff size={14} className="text-[var(--warning)] shrink-0" />
             <span>
@@ -645,6 +645,7 @@ export const App: React.FC = () => {
             <SettingsView
               state={state}
               lang={lang}
+              onSetLang={setLang}
               onUpdateConfig={handleUpdateConfig}
               onSaveScenario={handleSaveScenario}
               onLoadScenario={handleLoadScenario}

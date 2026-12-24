@@ -13,7 +13,7 @@ import type {
   WeeklyShiftCode,
 } from '../types/wfm';
 
-export const APP_VERSION = '6.0.1';
+export const APP_VERSION = '6.1.1';
 export const SLOT_SIZE = 30; // 30-min slots
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 export const SHIFT_TYPES: ShiftType[] = ['OPEN', 'MID', 'CLOSE'];

@@ -14,9 +14,9 @@ import {
   roundHalf,
 } from '../src/domain/wfmEngine';
 
-describe('WFM Engine (v6.0.1 Pure KPI)', () => {
-  it('exposes v6.0.1 version and accurate rounding/Target C. formulas', () => {
-    expect(APP_VERSION).toBe('6.0.1');
+describe('WFM Engine (v6.1.1 Pure KPI)', () => {
+  it('exposes v6.1.1 version and accurate rounding/Target C. formulas', () => {
+    expect(APP_VERSION).toBe('6.1.1');
     expect(roundHalf(32.26)).toBe(32.5);
     expect(roundHalf(32.24)).toBe(32.0);
     // Target C. = round0.5((ADT * IPTs) / IPLH)

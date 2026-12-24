@@ -53,15 +53,16 @@
   --amber-bg: #fdf5e8;
 
   --gantt-empty: #f9f9f8;
-  --gantt-open-bg: #e7f6ec;
-  --gantt-open-bd: #b7e4c7;
-  --gantt-open-fg: #146c37;
-  --gantt-mid-bg: #fef3df;
-  --gantt-mid-bd: #f6d39c;
-  --gantt-mid-fg: #9a4a0a;
-  --gantt-close-bg: #f1ecfe;
-  --gantt-close-bd: #d5c4fa;
-  --gantt-close-fg: #5b32b8;
+  --gantt-open-bg: #15803d;
+  --gantt-open-bd: #166534;
+  --gantt-open-fg: #ffffff;
+  --gantt-mid-bg: #b45309;
+  --gantt-mid-bd: #92400e;
+  --gantt-mid-fg: #ffffff;
+  --gantt-close-bg: #5b32b8;
+  --gantt-close-bd: #4c1d95;
+  --gantt-close-fg: #ffffff;
+  --chevron-light-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='%23ffffff'%3E%3Cpath d='M4.427 7.427l3.396 3.396a.25.25 0 00.354 0l3.396-3.396A.25.25 0 0011.396 7H4.604a.25.25 0 00-.177.427z'/%3E%3C/svg%3E");
 
   --card-shadow: 0 1px 2px rgba(25, 25, 25, 0.03);
   --hero-shadow: 0 2px 12px -4px rgba(25, 25, 25, 0.06), 0 1px 2px rgba(25, 25, 25, 0.03);
@@ -98,18 +99,18 @@
 
   --success: #34d399;
   --success-text: #6ee7b7;
-  --success-bg: rgba(52, 211, 153, 0.14);
-  --success-border: rgba(52, 211, 153, 0.34);
+  --success-bg: #0f3a25;
+  --success-border: #166534;
 
-  --warning: #fbbf24;
+  --warning: #d97706;
   --warning-text: #fcd34d;
-  --warning-bg: rgba(251, 191, 36, 0.14);
-  --warning-border: rgba(251, 191, 36, 0.34);
+  --warning-bg: #3b2206;
+  --warning-border: #92400e;
 
-  --danger: #f87171;
+  --danger: #dc2626;
   --danger-text: #fca5a5;
-  --danger-bg: rgba(248, 113, 113, 0.14);
-  --danger-border: rgba(248, 113, 113, 0.34);
+  --danger-bg: #3f1215;
+  --danger-border: #991b1b;
 
   --indigo: #a78bfa;
   --indigo-bg: rgba(167, 139, 250, 0.15);
@@ -119,15 +120,15 @@
   --amber-bg: rgba(245, 158, 11, 0.15);
 
   --gantt-empty: rgba(255, 255, 255, 0.03);
-  --gantt-open-bg: rgba(52, 211, 153, 0.18);
-  --gantt-open-bd: rgba(52, 211, 153, 0.42);
-  --gantt-open-fg: #6ee7b7;
-  --gantt-mid-bg: rgba(251, 191, 36, 0.18);
-  --gantt-mid-bd: rgba(251, 191, 36, 0.42);
-  --gantt-mid-fg: #fcd34d;
-  --gantt-close-bg: rgba(167, 139, 250, 0.18);
-  --gantt-close-bd: rgba(167, 139, 250, 0.42);
-  --gantt-close-fg: #c4b5fd;
+  --gantt-open-bg: #16a34a;
+  --gantt-open-bd: #15803d;
+  --gantt-open-fg: #ffffff;
+  --gantt-mid-bg: #d97706;
+  --gantt-mid-bd: #b45309;
+  --gantt-mid-fg: #ffffff;
+  --gantt-close-bg: #7c3aed;
+  --gantt-close-bd: #6d28d9;
+  --gantt-close-fg: #ffffff;
 
   --card-shadow: none;
   --hero-shadow: 0 4px 20px -8px rgba(0, 0, 0, 0.5);
@@ -347,6 +348,14 @@ select.ln-input {
 .gantt-open { background: var(--gantt-open-bg); border: 1px solid var(--gantt-open-bd); color: var(--gantt-open-fg); }
 .gantt-mid { background: var(--gantt-mid-bg); border: 1px solid var(--gantt-mid-bd); color: var(--gantt-mid-fg); }
 .gantt-close { background: var(--gantt-close-bg); border: 1px solid var(--gantt-close-bd); color: var(--gantt-close-fg); }
+select.gantt-open, select.gantt-mid, select.gantt-close {
+  background-image: var(--chevron-light-svg);
+  font-weight: 700;
+}
+select.gantt-open option, select.gantt-mid option, select.gantt-close option {
+  background: var(--surface);
+  color: var(--fg);
+}
 
 .bnav-btn {
   flex: 1;
@@ -384,14 +393,15 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 }
 
 .ln-btn-danger {
-  background: var(--danger-bg);
-  color: var(--danger-text);
-  border: 1px solid var(--danger-border);
+  background: #b91c1c;
+  color: #ffffff;
+  border: 1px solid #991b1b;
+  font-weight: 600;
 }
 .ln-btn-danger:hover:not(:disabled) {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--btn-primary-fg);
+  background: #991b1b;
+  border-color: #7f1d1d;
+  color: #ffffff;
 }
 
 .gh-pill {
@@ -409,17 +419,17 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   color: var(--muted);
 }
 .gh-pill-success {
-  background: var(--success-bg);
-  border-color: var(--success-border);
-  color: var(--success-text);
+  background: #15803d;
+  border-color: #166534;
+  color: #ffffff;
 }
 .gh-pill-warning {
-  background: var(--warning-bg);
-  border-color: var(--warning-border);
-  color: var(--warning-text);
+  background: #b45309;
+  border-color: #92400e;
+  color: #ffffff;
 }
 .gh-pill-danger {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
+  background: #b91c1c;
+  border-color: #991b1b;
+  color: #ffffff;
 }

@@ -29,6 +29,7 @@ import type {
   Lang,
   OptimizeOption,
   Shift,
+  StaffMember,
   StoreConfig,
   TabId,
   ThemeMode,
@@ -391,6 +392,41 @@ export const App: React.FC = () => {
     [commitState]
   );
 
+  const handleUpdateStaffInfo = useCallback(
+    (staffId: string, patch: Partial<Pick<StaffMember, 'name' | 'role' | 'maxHrs'>>) => {
+      commitState((prev) => ({
+        ...prev,
+        weeklyStaff: prev.weeklyStaff.map((m) => (m.id === staffId ? { ...m, ...patch } : m)),
+      }));
+    },
+    [commitState]
+  );
+
+  const handleAddStaff = useCallback(() => {
+    commitState((prev) => {
+      const nextNum = prev.weeklyStaff.length + 1;
+      const newStaff: StaffMember = {
+        id: `W-${Date.now().toString(36)}`,
+        name: `Staff ${nextNum}`,
+        role: 'FT',
+        maxHrs: 48,
+        shifts: ['OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF', 'OFF'],
+        unavailable: [false, false, false, false, false, false, false],
+      };
+      return { ...prev, weeklyStaff: [...prev.weeklyStaff, newStaff] };
+    });
+  }, [commitState]);
+
+  const handleDeleteStaff = useCallback(
+    (staffId: string) => {
+      commitState((prev) => {
+        if (prev.weeklyStaff.length <= 1) return prev;
+        return { ...prev, weeklyStaff: prev.weeklyStaff.filter((m) => m.id !== staffId) };
+      });
+    },
+    [commitState]
+  );
+
   const handleToggleUnavailable = useCallback(
     (staffId: string, dayIdx: number) => {
       commitState((prev) => ({
@@ -595,7 +631,7 @@ export const App: React.FC = () => {
           onExportCsv={handleExportCsv}
         />
 
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 lg:px-8 pt-5 pb-24 lg:pb-12">
+        <main className="flex-1 w-full min-w-0 max-w-[1320px] mx-auto px-4 lg:px-8 pt-5 pb-24 lg:pb-12">
           {activeTab === 'daily' && (
             <DailyView
               state={state}
@@ -618,6 +654,9 @@ export const App: React.FC = () => {
               state={state}
               lang={lang}
               onUpdateStaffShift={handleUpdateStaffShift}
+              onUpdateStaffInfo={handleUpdateStaffInfo}
+              onAddStaff={handleAddStaff}
+              onDeleteStaff={handleDeleteStaff}
               onToggleUnavailable={handleToggleUnavailable}
             />
           )}

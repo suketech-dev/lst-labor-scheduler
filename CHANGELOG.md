@@ -1,3 +1,27 @@
+## [6.1.1] - 2026-12-24
+### Fixed — KPI Analytics Review Polish & Mobile Proportions
+- Stacked KPI card titles above solid status pills on narrow screens so labels (`Weekly VTI%`, `Est. Weekly IPLH`, `NC% Share`) never truncate to `W...` (`DashboardView.tsx`).
+- Changed the `NC Hours` doughnut chart slice from `--warning` (same amber as `MID Floor`) to distinct `--teal` so all 4 shift mix slices are immediately readable.
+- Upgraded all sortable table column header buttons in `DashboardView.tsx` to `>= 44×44px` mobile touch targets.
+- Tightened the editable Staff column in `WeeklyView.tsx` on mobile (`min-w-[164px]`) and enforced `min-w-0` on `<main>` / `<section>`.
+
+## [6.1.0] - 2026-12-24
+### Added — Interactive KPI Analytics Module (`build-dashboard`)
+- Rebuilt `src/components/DashboardView.tsx` into a full interactive WFM Analytics dashboard:
+  - **Today / Weekly Scope Toggle** recalculating the 5-KPI Store Health Scorecard dynamically.
+  - **3 Theme-Aware Chart.js Visualizations**: 30-Min Floor Coverage vs Min Floor, Weekly Scheduled vs Target C. Hours (filtered live by day), and Shift Hours Mix Doughnut (`OPEN` / `MID` / `CLOSE` / `NC`).
+  - **Multi-Filter Sortable Drill-Down Table**: switch between **By Day (Mon–Sun)** and **By Staff** utilization with Day / Role / Status filters, sortable column headers, and instant **Export KPI CSV** (Pure WFM — zero cost/wage/Baht).
+
+## [6.0.3] - 2026-12-24
+### Changed — Solid High-Contrast Colors
+- Upgraded `OPEN`, `MID`, and `CLOSE` Gantt tiles & Weekly Roster `<select>` badges to solid opaque fills with crisp white text and white dropdown chevrons (Light & Dark themes).
+- Upgraded KPI status pills (`.gh-pill-success`, `.gh-pill-warning`, `.gh-pill-danger`) and `.ln-btn-danger` to solid high-contrast fills in `src/styles/index.css` (0 hardcoded hex in components).
+
+## [6.0.2] - 2026-12-24
+### Added — Editable Weekly Roster Staff Directory
+- Made Weekly Roster staff rows inline-editable: staff **Name**, **Role** (`ASM` / `HL` / `SSV` / `FT` / `PT`), and **Max Weekly Hours** (`4–72h`, `tabular-nums`) can now be edited directly (`src/components/WeeklyView.tsx`).
+- Added **Add Staff** and **Remove Staff** buttons (guards against deleting the last remaining row) wired to undo/redo history in `src/App.tsx`.
+
 ## [6.0.1] - 2026-12-24
 ### Fixed — Mobile 360px Proportions & WCAG Touch Target Patch
 - Fixed Top Bar subtitle bleed behind right-side action buttons on 360px screens (`TopNav.tsx`).

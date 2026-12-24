@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CalendarOff } from 'lucide-react';
+import { AlertTriangle, CalendarOff, Trash2, UserPlus } from 'lucide-react';
 import {
   DAYS,
   ROLES,
@@ -7,12 +7,15 @@ import {
   evaluateWeeklyDay,
   evaluateWeeklyGuardrails,
 } from '../domain/wfmEngine';
-import type { AppState, Lang, Role, WeeklyShiftCode } from '../types/wfm';
+import type { AppState, Lang, Role, StaffMember, WeeklyShiftCode } from '../types/wfm';
 
 interface WeeklyViewProps {
   state: AppState;
   lang: Lang;
   onUpdateStaffShift: (staffId: string, dayIdx: number, code: WeeklyShiftCode) => void;
+  onUpdateStaffInfo: (staffId: string, patch: Partial<Pick<StaffMember, 'name' | 'role' | 'maxHrs'>>) => void;
+  onAddStaff: () => void;
+  onDeleteStaff: (staffId: string) => void;
   onToggleUnavailable: (staffId: string, dayIdx: number) => void;
 }
 
@@ -28,6 +31,9 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
   state,
   lang,
   onUpdateStaffShift,
+  onUpdateStaffInfo,
+  onAddStaff,
+  onDeleteStaff,
   onToggleUnavailable,
 }) => {
   const [roleFilter, setRoleFilter] = useState<'ALL' | Role>('ALL');
@@ -43,7 +49,7 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
   const weeklyVti = weeklyTarget > 0 ? ((weeklyScheduled - weeklyTarget) / weeklyTarget) * 100 : 0;
 
   return (
-    <section role="tabpanel" className="space-y-4">
+    <section role="tabpanel" className="space-y-4 min-w-0 max-w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[var(--fg)]">
@@ -78,6 +84,10 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
             <CalendarOff size={14} />
             <span>{lang === 'th' ? 'วันลา/ไม่สะดวก' : 'Leave Matrix'}</span>
           </button>
+          <button type="button" onClick={onAddStaff} className="ln-btn ln-btn-primary text-xs">
+            <UserPlus size={14} />
+            <span>{lang === 'th' ? 'เพิ่มพนักงาน' : 'Add Staff'}</span>
+          </button>
         </div>
       </div>
 
@@ -96,10 +106,12 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
       {/* Weekly Matrix Card */}
       <div className="schedule-hero-card overflow-hidden">
         <div className="p-4 overflow-x-auto bg-[var(--surface)]">
-          <table className="w-full border-collapse min-w-[700px]">
+          <table className="w-full border-collapse min-w-[920px]">
             <thead>
               <tr className="border-b border-[var(--border)]">
-                <th className="text-left text-xs font-semibold text-[var(--muted)] pb-2.5 pr-3">Staff</th>
+                <th className="text-left text-xs font-semibold text-[var(--muted)] pb-2.5 pr-2.5 min-w-[164px] sm:min-w-[196px]">
+                  {lang === 'th' ? 'พนักงาน / ตำแหน่ง / สูงสุด' : 'Staff / Role / Max Hrs'}
+                </th>
                 {dayStats.map((ds) => (
                   <th key={ds.day} className="text-center text-xs font-semibold text-[var(--fg)] pb-2.5 px-1">
                     <div>{ds.day}</div>
@@ -109,6 +121,9 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                   </th>
                 ))}
                 <th className="text-right text-xs font-semibold text-[var(--muted)] pb-2.5 pl-3">Total</th>
+                <th className="text-center text-xs font-semibold text-[var(--muted)] pb-2.5 pl-2 w-[48px]">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -116,10 +131,51 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                 const totalHrs = st.shifts.reduce((a, code) => a + (CODE_HOURS[code] ?? 0), 0);
                 const over = totalHrs > st.maxHrs;
                 return (
-                  <tr key={st.id} className="border-b border-[var(--border-muted)]">
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                      <div className="text-xs font-semibold text-[var(--fg)]">{st.name}</div>
-                      <div className="text-[11px] text-[var(--muted)]">{st.role} • max {st.maxHrs}h</div>
+                  <tr key={st.id} className="border-b border-[var(--border-muted)] align-middle">
+                    <td className="py-2.5 pr-3">
+                      <div className="space-y-1.5 min-w-[156px] sm:min-w-[188px]">
+                        <input
+                          type="text"
+                          aria-label={`${st.name} name`}
+                          value={st.name}
+                          onChange={(e) => onUpdateStaffInfo(st.id, { name: e.target.value })}
+                          placeholder={lang === 'th' ? 'ชื่อพนักงาน' : 'Staff name'}
+                          className="ln-input w-full text-xs font-semibold text-[var(--fg)] !px-2"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            aria-label={`${st.name} role`}
+                            value={st.role}
+                            onChange={(e) => onUpdateStaffInfo(st.id, { role: e.target.value as Role })}
+                            className="ln-input flex-1 min-w-[74px] text-[11px] font-medium !px-1.5"
+                          >
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                          <label className="flex items-center gap-1 text-[11px] text-[var(--muted)] shrink-0">
+                            <span>max</span>
+                            <input
+                              type="number"
+                              aria-label={`${st.name} max hours`}
+                              min={4}
+                              max={72}
+                              step={1}
+                              value={st.maxHrs}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v)) {
+                                  onUpdateStaffInfo(st.id, { maxHrs: Math.max(4, Math.min(72, v)) });
+                                }
+                              }}
+                              className="ln-input w-[50px] text-center text-[11px] font-semibold tabular-nums !px-1"
+                            />
+                            <span>h</span>
+                          </label>
+                        </div>
+                      </div>
                     </td>
                     {DAYS.map((day, dIdx) => {
                       const code = st.shifts[dIdx] ?? 'OFF';
@@ -155,11 +211,23 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                       );
                     })}
                     <td
-                      className={`py-2.5 pl-3 text-right text-xs font-bold tabular-nums ${
+                      className={`py-2.5 pl-3 text-right text-xs font-bold tabular-nums whitespace-nowrap ${
                         over ? 'text-[var(--danger-text)]' : 'text-[var(--fg)]'
                       }`}
                     >
                       {totalHrs}h
+                    </td>
+                    <td className="py-2.5 pl-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => onDeleteStaff(st.id)}
+                        disabled={state.weeklyStaff.length <= 1}
+                        aria-label={`Delete ${st.name}`}
+                        title={lang === 'th' ? 'ลบพนักงาน' : 'Remove staff'}
+                        className="gh-icon-btn text-[var(--muted)] hover:text-[var(--danger-text)] disabled:opacity-40"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </td>
                   </tr>
                 );

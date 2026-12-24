@@ -7,6 +7,13 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [3.1.1] - 2026-12-24
+### Design Critique & WCAG 2.1 AA Patch
+- **2-Tier Control Toolbar**: Separated Day Picker + Action CTAs (Row 1) from WFM Driver Inputs + highlighted `Target C.` badge + live formula cue (Row 2) with a hairline divider for faster visual scanning.
+- **WCAG 1.4.3 Color Contrast**: Replaced low-contrast `#8e8e93` text and darkened `--ios-muted` to `#5a5f6d` (`6.3:1` on white) plus added `--ios-blue-text: #0062cc` (`5.8:1` on white) for small eyebrows and links.
+- **WCAG 2.5.5 Mobile Touch Targets**: Enforced `min-height: 44px` on mobile/touch controls (`.ios-btn`, `.ios-input`, day pills, undo/redo) and unified `:focus-visible` outlines across all interactive elements.
+- **Shift Card Polish & ARIA**: Upgraded paid hours (`8.0h`) to a crisp tabular pill badge and added `aria-pressed` state on Shift Lock buttons.
+
 ## [3.1.0] - 2026-12-24
 ### Changed (Apple iOS 18 / macOS Sequoia Visual Craft Upgrade)
 - **Ambient Mesh Canvas & Luminous Glass Cards (`src/css/app.css`)**: Added subtle multi-point ambient mesh background, translucent glass vibrancy (`saturate(200%) blur(24px)`), inner top highlights, and sculpted hover-lift elevation.

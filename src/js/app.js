@@ -1,5 +1,5 @@
 /* ============================================================================
-   LST Labor Scheduler v3.1.0 — Ground-Up Apple iOS HIG Rebuild
+   LST Labor Scheduler v3.1.1 — Ground-Up Apple iOS HIG Rebuild
    Pure Hours, Productivity, Forecast Accuracy & Coverage WFM (Zero Cost/Wage)
    ============================================================================ */
 
@@ -856,11 +856,11 @@ function renderDaily() {
               <select aria-label="Role" onchange="updateShiftField(${idx},'role',this.value)" class="ios-input font-bold text-xs py-1">
                 ${ROLES.map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r}</option>`).join('')}
               </select>
-              <span class="text-xs font-bold tabular-nums text-[#6c6c70]">${paid.toFixed(1)}h</span>
-              ${s.aiAssigned ? '<span class="px-1.5 py-0.5 rounded-md bg-[#eef5ff] text-[#007aff] text-[10px] font-bold">AI</span>' : ''}
+              <span class="px-2 py-0.5 rounded-full bg-black/[0.05] text-[#3a3d46] text-[11px] font-bold tabular-nums">${paid.toFixed(1)}h</span>
+              ${s.aiAssigned ? '<span class="px-1.5 py-0.5 rounded-md bg-[#eef5ff] text-[#0062cc] text-[10px] font-bold">AI</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="toggleShiftLock(${idx})" title="${s.locked ? 'Unlock shift' : 'Lock shift for Optimizer'}" class="ios-btn text-[11px] px-2.5 min-h-[28px] ${s.locked ? 'ios-btn-primary' : 'ios-btn-secondary'}">
+              <button type="button" onclick="toggleShiftLock(${idx})" aria-pressed="${s.locked}" title="${s.locked ? 'Unlock shift' : 'Lock shift for Optimizer'}" class="ios-btn text-[11px] px-2.5 min-h-[28px] ${s.locked ? 'ios-btn-primary' : 'ios-btn-secondary'}">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'}</svg>
                 <span>${s.locked ? 'Locked' : 'Lock'}</span>
               </button>
@@ -881,8 +881,8 @@ function renderDaily() {
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/[0.06]">
-            ${ncs || '<span class="text-[11px] text-[#8e8e93]">No NC blocks</span>'}
-            <button type="button" onclick="addNcBlock(${idx})" class="ml-auto text-[11px] font-semibold text-[#007aff] hover:underline">+ Add NC</button>
+            ${ncs || '<span class="text-[11px] text-[#5a5f6d]">No NC blocks</span>'}
+            <button type="button" onclick="addNcBlock(${idx})" class="ml-auto text-[11px] font-semibold text-[#0062cc] hover:underline">+ Add NC</button>
           </div>
         </article>
       `;
@@ -1062,7 +1062,7 @@ function renderForecast() {
           <td class="p-1.5"><input type="number" min="0.1" step="0.05" value="${d.ipts}" onchange="updateForecastCell(${i},'ipts',this.value)" class="ios-input w-20 text-center tabular-nums" /></td>
           <td class="p-1.5"><input type="number" min="0.1" step="0.1" value="${d.iplh}" onchange="updateForecastCell(${i},'iplh',this.value)" class="ios-input w-20 text-center tabular-nums" /></td>
           <td class="p-2 font-bold text-xs tabular-nums text-[#007aff]">${d.targetC.toFixed(1)}h</td>
-          <td class="p-2 text-xs font-bold tabular-nums ${fa === null ? 'text-[#8e8e93]' : (fa >= 90 ? 'text-[#1b7f37]' : 'text-[#a84b00]')}">${fa === null ? '—' : fa.toFixed(1) + '%'}</td>
+          <td class="p-2 text-xs font-bold tabular-nums ${fa === null ? 'text-[#5a5f6d]' : (fa >= 90 ? 'text-[#1b7f37]' : 'text-[#a84b00]')}">${fa === null ? '—' : fa.toFixed(1) + '%'}</td>
         </tr>`;
       }).join('')}</tbody>
     `;

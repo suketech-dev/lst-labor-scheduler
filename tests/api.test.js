@@ -76,12 +76,17 @@ function makeRes() {
   assert.strictEqual(r409.statusCode, 409);
 
 
-  // 9. POST /api/optimize fallback returns 3 ranked options
+  // 8b. POST /api/optimize rejects wrong x-sync-key when SYNC_SECRET is set
+  const rOpt401 = makeRes();
+  await optimizeHandler({ method: 'POST', headers: { 'x-sync-key': 'bad' }, body: { config: {}, wfm: {}, shifts: [{}] } }, rOpt401);
+  assert.strictEqual(rOpt401.statusCode, 401);
+
+  // 9. POST /api/optimize fallback returns 3 ranked options (authenticated)
   delete process.env.OPTIMIZER_URL;
   const rOpt = makeRes();
   await optimizeHandler({
     method: 'POST',
-    headers: {},
+    headers: { 'x-sync-key': 'top-secret' },
     body: {
       config: { workStart: 360, workEnd: 1080, opStart: 390, opEnd: 1050, peakStart: 510, peakEnd: 570, minFloorCount: 2 },
       wfm: { targetC: 28 },
@@ -100,7 +105,7 @@ function makeRes() {
   const rOptLock = makeRes();
   await optimizeHandler({
     method: 'POST',
-    headers: {},
+    headers: { 'x-sync-key': 'top-secret' },
     body: {
       config: { workStart: 360, workEnd: 1080, opStart: 390, opEnd: 1050, peakStart: 510, peakEnd: 570, minFloorCount: 1 },
       wfm: { targetC: 14 },

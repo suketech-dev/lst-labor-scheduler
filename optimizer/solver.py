@@ -92,13 +92,13 @@ def solve_daily_mode(
     nc_by_shift: List[List[Dict[str, Any]]] = []
 
     for i, s in enumerate(shifts):
-        # Preserve NC durations while shifting out of Peak if needed
+        is_locked = bool(s.get("locked", False))
+        # Preserve NC durations verbatim when locked; otherwise shift out of Peak if needed
         cleaned_nc = []
         for b in (s.get("ncBlocks") or []):
             dur = max(SLOT_MIN, int(b["end"]) - int(b["start"]))
             ns, ne = int(b["start"]), int(b["end"])
-            if ns < peak_end and ne > peak_start:
-                # Shift right after peak if it fits, else before peak
+            if (not is_locked) and ns < peak_end and ne > peak_start:
                 if peak_end + dur <= work_end:
                     ns, ne = peak_end, peak_end + dur
                 else:
@@ -109,17 +109,25 @@ def solve_daily_mode(
         orig_st = max(0, min(num_t - 1, (int(s["start"]) - work_start) // SLOT_MIN))
         orig_en = max(orig_st + 8, min(num_t, (int(s["end"]) - work_start) // SLOT_MIN))
 
-        st_var = model.NewIntVar(0, max(0, num_t - 8), f"start_{i}")
-        en_var = model.NewIntVar(8, num_t, f"end_{i}")
-        model.Add(en_var - st_var >= 8)    # >= 4 hrs
-        model.Add(en_var - st_var <= 20)   # <= 10 hrs
+        if is_locked:
+            st_var = model.NewConstant(orig_st)
+            en_var = model.NewConstant(orig_en)
+            orig_brk = s.get("breakStart")
+            if orig_brk is not None:
+                b_slot = max(0, min(num_t - 2, (int(orig_brk) - work_start) // SLOT_MIN))
+                b_var = model.NewConstant(b_slot)
+            else:
+                b_var = model.NewConstant(max(0, min(num_t - 2, orig_st + 2)))
+        else:
+            st_var = model.NewIntVar(0, max(0, num_t - 8), f"start_{i}")
+            en_var = model.NewIntVar(8, num_t, f"end_{i}")
+            model.Add(en_var - st_var >= 8)    # >= 4 hrs
+            model.Add(en_var - st_var <= 20)   # <= 10 hrs
+            b_var = model.NewIntVar(0, max(0, num_t - 2), f"brk_{i}")
+            model.Add(b_var >= st_var + 2)
+            model.Add(b_var + 2 <= en_var - 2)
         start_idx[i] = st_var
         end_idx[i] = en_var
-
-        # 60-min break (2 slots) strictly inside shift and outside Peak
-        b_var = model.NewIntVar(0, max(0, num_t - 2), f"brk_{i}")
-        model.Add(b_var >= st_var + 2)
-        model.Add(b_var + 2 <= en_var - 2)
         brk_idx[i] = b_var
 
         for ti, t in enumerate(times):
@@ -146,7 +154,7 @@ def solve_daily_mode(
             model.AddBoolOr([b1.Not(), b2.Not()]).OnlyEnforceIf(brk.Not())
             on_break[(i, ti)] = brk
 
-            if peak_start <= t < peak_end:
+            if (not is_locked) and peak_start <= t < peak_end:
                 model.Add(brk == 0)
 
             in_nc_fixed = any(b["start"] <= t < b["end"] for b in cleaned_nc)

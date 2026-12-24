@@ -7,6 +7,12 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [3.0.0] - 2026-12-24
+### Added & Redesigned (Ground-Up Apple iOS HIG Rebuild — Pure KPI WFM)
+- **Brand-New Apple Sidebar + iOS Frosted TabBar Architecture (`index.html`, `src/css/app.css`, `src/js/app.js`)**: Rebuilt from scratch with a `236px` translucent desktop sidebar + live 5-KPI health badge (`>= 1024px`) and native iOS frosted bottom tab bar (`< 1024px`), removing all legacy stacked banners and shrinking `src/js/app.js` from 2,530 lines to ~610 clean lines.
+- **5-KPI Store Health Scorecard (`VTI%`, `IPLH`, `NC%`, `FA%`, `Compliance`)**: Dedicated pure-hours & productivity scorecard with traffic-light status and 1-line actionable guidance (zero cost/wage/currency).
+- **Backend Hardening (`optimizer/solver.py`, `api/optimize.js`)**: Added `locked: true` hard constraints to Google OR-Tools CP-SAT solver and added optional `SYNC_SECRET` (`timingSafeEqual`) + 256 KB payload size guard (`413`) to `/api/optimize`.
+
 ## [2.1.2] - 2026-12-24
 ### Fixed (iOS HIG Polish & WCAG AA Integrity Patch)
 - **Unified iOS Blue CTAs & Removed Legacy Sage Hexes (`index.html`, `src/js/app.js`)**: Replaced all remaining legacy charcoal/sage hex colors (`#343734`, `#adb3a7`, `#e4e7dc`, `#eceee4`) with native iOS Blue (`#007AFF` / `#0066D6`) for primary CTAs and iOS System Grays (`#C7C7CC`, `#E5E5EA`) for dividers/secondary actions.

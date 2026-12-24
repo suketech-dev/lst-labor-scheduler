@@ -1,3 +1,14 @@
+const crypto = require('crypto');
+const MAX_BODY_BYTES = 256 * 1024;
+
+function checkAuth(req) {
+  const secret = process.env.SYNC_SECRET || '';
+  if (!secret) return true;
+  const got = String((req.headers && (req.headers['x-sync-key'] || req.headers['X-Sync-Key'])) || '');
+  const ba = Buffer.from(got, 'utf8'), bb = Buffer.from(secret, 'utf8');
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
 const SLOT_MIN = 30;
 
 function roundHalf(v) { return Math.round(v * 2) / 2; }
@@ -124,7 +135,25 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+  if (!checkAuth(req)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized (invalid x-sync-key)' });
+  }
+  let body;
+  try {
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+        return res.status(413).json({ ok: false, error: 'Payload exceeds 256 KB limit' });
+      }
+      body = JSON.parse(req.body);
+    } else {
+      body = req.body;
+      if (body && Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_BODY_BYTES) {
+        return res.status(413).json({ ok: false, error: 'Payload exceeds 256 KB limit' });
+      }
+    }
+  } catch (_e) {
+    return res.status(400).json({ ok: false, error: 'Invalid JSON body' });
+  }
   if (!body || !body.config || !body.wfm || !Array.isArray(body.shifts) || body.shifts.length === 0) {
     return res.status(400).json({ ok: false, error: 'Invalid payload (requires config, wfm, shifts[])' });
   }

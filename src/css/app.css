@@ -1,414 +1,226 @@
 :root {
-      /* Apple iOS Human Interface Guidelines (HIG) System Palette */
-      --bg-outer: #f2f2f7;
-      --bg: #f2f2f7;
-      --rail: rgba(249, 249, 251, 0.84);
-      --surface: #ffffff;
-      --tile: #f2f2f7;
-      --fill-tertiary: rgba(118, 118, 128, 0.12);
-      --border: rgba(60, 60, 67, 0.12);
-      --border-strong: rgba(60, 60, 67, 0.22);
-      --ink: #1c1c1e;
-      --ink-secondary: #3c3c43;
-      --ink-muted: #6c6c70;
-      --ios-blue: #007aff;
-      --ios-blue-hover: #0066d6;
-      --ios-blue-soft: rgba(0, 122, 255, 0.11);
-      --ios-indigo: #5856d6;
-      --ios-green: #34c759;
-      --ios-orange: #ff9500;
-      --ios-red: #ff3b30;
-      --charcoal: #007aff;
-      --charcoal-hover: #0066d6;
-      --periwinkle: rgba(0, 122, 255, 0.14);
-      --periwinkle-soft: #eef5ff;
-      --periwinkle-ink: #0055b3;
-      --mint-soft: #eaf9ee;
-      --mint-ink: #1b7f37;
-      --rose-soft: #ffeceb;
-      --rose-ink: #c81e1e;
-      --amber-soft: #fff4e5;
-      --amber-ink: #a84b00;
-      --shadow-shell: 0 12px 40px -20px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.04);
-      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px -6px rgba(0, 0, 0, 0.05);
-      --shadow-kpi: 0 1px 2px rgba(0, 0, 0, 0.04);
-      --ios-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
+  --ios-bg: #f2f2f7;
+  --ios-surface: #ffffff;
+  --ios-sidebar: rgba(246, 246, 250, 0.86);
+  --ios-fill: #e5e5ea;
+  --ios-fill-soft: rgba(118, 118, 128, 0.12);
+  --ios-sep: rgba(60, 60, 67, 0.12);
+  --ios-sep-strong: rgba(60, 60, 67, 0.22);
+  --ios-ink: #1c1c1e;
+  --ios-ink-2: #3c3c43;
+  --ios-muted: #6c6c70;
+  --ios-blue: #007aff;
+  --ios-blue-hover: #0066d6;
+  --ios-blue-tint: rgba(0, 122, 255, 0.11);
+  --ios-indigo: #5856d6;
+  --ios-teal: #0f766e;
+  --ios-amber: #b45309;
+  --ios-green: #34c759;
+  --ios-green-ink: #1b7f37;
+  --ios-green-bg: #eaf9ee;
+  --ios-orange: #ff9500;
+  --ios-orange-ink: #a84b00;
+  --ios-orange-bg: #fff4e5;
+  --ios-red: #ff3b30;
+  --ios-red-ink: #c81e1e;
+  --ios-red-bg: #ffeceb;
+  --ios-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Noto Sans Thai", "Inter", system-ui, sans-serif;
-      background-color: var(--bg-outer);
-      color: var(--ink);
-      font-size: 15px;
-      line-height: 1.47;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      -webkit-tap-highlight-color: transparent;
-    }
+* { box-sizing: border-box; }
 
-    .app-shell {
-      background-color: var(--bg);
-      border-color: var(--border);
-      box-shadow: var(--shadow-shell);
-    }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Noto Sans Thai", "Inter", system-ui, sans-serif;
+  background: var(--ios-bg);
+  color: var(--ios-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
 
-    /* iOS Frosted Translucent Navigation & Toolbars */
-    header.ios-glass-bar,
-    #mobile-bottom-nav,
-    #sticky-coverage-bar {
-      background-color: rgba(249, 249, 251, 0.84) !important;
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      backdrop-filter: saturate(180%) blur(20px);
-      border-color: rgba(60, 60, 67, 0.14) !important;
-    }
+.tabular-nums { font-variant-numeric: tabular-nums; }
 
-    /* iOS Segmented Control Navigation (Desktop) */
-    .ios-segmented-wrap {
-      background-color: rgba(249, 249, 251, 0.5);
-      border-bottom: 0.5px solid rgba(60, 60, 67, 0.14);
-    }
-    .ios-segmented-track {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 12px;
-      background-color: var(--fill-tertiary);
-    }
-    .folder-tab {
-      border-radius: 9px;
-      padding: 7px 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      font-size: 0.875rem;
-      min-height: 40px;
-      position: relative;
-      border: 0.5px solid transparent;
-      transition: background-color 0.2s var(--ios-spring), color 0.18s ease, box-shadow 0.2s var(--ios-spring);
-    }
-    .folder-tab-active {
-      background-color: #ffffff;
-      color: var(--ink);
-      font-weight: 600;
-      border-color: rgba(0, 0, 0, 0.04);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.05);
-      z-index: 2;
-    }
-    .folder-tab-inactive {
-      background-color: transparent;
-      color: var(--ink-muted);
-      font-weight: 500;
-    }
-    .folder-tab-inactive:hover {
-      background-color: rgba(255, 255, 255, 0.55);
-      color: var(--ink);
-    }
-    .tab-icon-chip {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: background-color 0.18s ease, color 0.18s ease;
-    }
-    .folder-tab-active .tab-icon-chip {
-      background-color: var(--ios-blue-soft);
-      color: var(--ios-blue);
-    }
-    .folder-tab-inactive .tab-icon-chip {
-      background-color: transparent;
-      color: var(--ink-muted);
-    }
+/* Skip to content (WCAG 2.4.1) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--ios-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35);
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 12px; outline: 2.5px solid var(--ios-ink); outline-offset: 2px; }
 
+/* Frosted Translucent Glass Bars */
+.ios-glass {
+  background: rgba(249, 249, 251, 0.84);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
 
-    .skip-link {
-      position: fixed;
-      top: -100px;
-      left: 12px;
-      z-index: 100;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background-color: var(--ios-blue);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35);
-      transition: top 0.15s ease;
-    }
-    .skip-link:focus {
-      top: 12px;
-      outline: 2.5px solid #1c1c1e;
-      outline-offset: 2px;
-    }
+/* Inset Grouped Card */
+.ios-card {
+  background: var(--ios-surface);
+  border: 0.5px solid var(--ios-sep);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 12px -6px rgba(0, 0, 0, 0.05);
+}
 
-    .tabular-nums { font-variant-numeric: tabular-nums; }
+/* Desktop Sidebar Navigation */
+.sidebar-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ios-ink-2);
+  transition: background-color 0.16s var(--ios-spring), color 0.16s ease;
+}
+.sidebar-item:hover { background: rgba(0, 0, 0, 0.045); color: var(--ios-ink); }
+.sidebar-item.active {
+  background: var(--ios-blue);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px -2px rgba(0, 122, 255, 0.4);
+}
+.sidebar-item.active .nav-icon { color: #ffffff; }
+.sidebar-item .nav-icon { color: var(--ios-blue); flex-shrink: 0; }
 
-    /* iOS Inset Grouped Cards */
-    .card {
-      background-color: var(--surface);
-      border: 0.5px solid rgba(60, 60, 67, 0.11);
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
-      transition: box-shadow 0.2s var(--ios-spring), border-color 0.2s ease;
-    }
-    .mini-tile {
-      background-color: var(--tile);
-      border: 0.5px solid rgba(60, 60, 67, 0.1);
-      border-radius: 12px;
-    }
-    .kpi-card {
-      box-shadow: var(--shadow-kpi);
-      border-radius: 14px;
-      transition: transform 0.18s var(--ios-spring), box-shadow 0.18s ease;
-    }
-    .kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.12);
-    }
+/* iOS Segmented Control */
+.ios-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px;
+  border-radius: 10px;
+  background: var(--ios-fill-soft);
+  gap: 2px;
+}
+.ios-seg-btn {
+  padding: 5px 11px;
+  border-radius: 7.5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ios-muted);
+  transition: all 0.18s var(--ios-spring);
+  white-space: nowrap;
+}
+.ios-seg-btn.active {
+  background: #ffffff;
+  color: var(--ios-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.05);
+}
 
-    /* iOS Form Controls */
-    .easy-input {
-      background-color: #f2f2f7;
-      border: 1px solid rgba(60, 60, 67, 0.12);
-      color: var(--ink);
-      font-size: 0.9375rem;
-      min-height: 44px;
-      border-radius: 10px;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-    }
-    .easy-input:hover {
-      border-color: rgba(60, 60, 67, 0.24);
-      background-color: #ececf2;
-    }
-    .easy-input:focus {
-      outline: none;
-      background-color: #ffffff;
-      border-color: var(--ios-blue);
-      box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.2);
-    }
+/* iOS Controls */
+.ios-input {
+  background: var(--ios-bg);
+  border: 1px solid var(--ios-sep);
+  border-radius: 10px;
+  color: var(--ios-ink);
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.ios-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--ios-blue);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+}
 
-    /* iOS Primary Accent & Spring Tap Feedback */
-    .ios-btn-primary {
-      background-color: var(--ios-blue) !important;
-      color: #ffffff !important;
-      border-color: transparent !important;
-      box-shadow: 0 2px 8px -2px rgba(0, 122, 255, 0.42);
-    }
-    .ios-btn-primary:hover {
-      background-color: var(--ios-blue-hover) !important;
-    }
+.ios-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.13s var(--ios-spring), background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.ios-btn:active:not(:disabled) { transform: scale(0.97); }
+.ios-btn-primary {
+  background: var(--ios-blue);
+  color: #ffffff;
+  box-shadow: 0 2px 8px -2px rgba(0, 122, 255, 0.42);
+}
+.ios-btn-primary:hover { background: var(--ios-blue-hover); }
+.ios-btn-secondary {
+  background: var(--ios-fill-soft);
+  color: var(--ios-ink);
+}
+.ios-btn-secondary:hover { background: rgba(118, 118, 128, 0.2); }
+.ios-btn-tint {
+  background: var(--ios-blue-tint);
+  color: var(--ios-blue);
+}
+.ios-btn-tint:hover { background: rgba(0, 122, 255, 0.18); }
 
-    button {
-      transition: transform 0.14s var(--ios-spring), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
-    }
-    button:active:not(:disabled) { transform: scale(0.97); }
+/* Mobile Bottom Tab Bar */
+.bnav-btn {
+  flex: 1;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  color: #8e8e93;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.bnav-btn.active {
+  color: var(--ios-blue);
+  font-weight: 600;
+  background: rgba(0, 122, 255, 0.08);
+}
 
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.24); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(60, 60, 67, 0.4); }
-    .scroll-touch { -webkit-overflow-scrolling: touch; }
-    .safe-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.safe-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.body-pb { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) {
+  body { font-size: 13px; }
+  .body-pb { padding-bottom: 24px; }
+  .ios-input { min-height: 32px; padding: 4px 8px; font-size: 12.5px; border-radius: 8px; }
+  .ios-btn { min-height: 32px; padding: 5px 12px; font-size: 12.5px; }
+}
 
-    /* Native iOS Tab Bar (Mobile < 768px) */
-    .bnav-btn {
-      flex: 1;
-      min-height: 52px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      border-radius: 12px;
-      color: #8e8e93;
-      font-size: 10.5px;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-      transition: color 0.16s ease, background-color 0.16s ease;
-    }
-    .bnav-btn.active {
-      background-color: rgba(0, 122, 255, 0.08);
-      color: var(--ios-blue);
-      font-weight: 600;
-    }
+/* Focus rings */
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2.5px solid var(--ios-blue);
+  outline-offset: 2px;
+}
 
-    .nc-hatch {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        #f2f2f7,
-        #f2f2f7 4px,
-        #e5e5ea 4px,
-        #e5e5ea 8px
-      );
-    }
-    .short-hatch {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        #fafafa,
-        #fafafa 5px,
-        #e5e5ea 5px,
-        #e5e5ea 10px
-      );
-    }
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.24); border-radius: 999px; }
 
-    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
-      outline: 2.5px solid var(--ios-blue);
-      outline-offset: 2px;
-    }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
-
-    @media print {
-      @page { size: A4 landscape; margin: 10mm; }
-      .no-print { display: none !important; }
-      body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-      .card { box-shadow: none !important; border: 1px solid #d4d4d4 !important; break-inside: avoid; }
-      #weekly-table { min-width: 0 !important; width: 100% !important; font-size: 10px !important; }
-      #weekly-table th, #weekly-table td { padding: 4px !important; position: static !important; }
-      #weekly-table select, #weekly-table input { border: none !important; background: transparent !important; min-height: auto !important; padding: 0 !important; appearance: none !important; -webkit-appearance: none !important; }
-      .sticky { position: static !important; }
-    }
-
-    .sticky-above-bnav { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-    @media (min-width: 768px) { .sticky-above-bnav { bottom: 0; } }
-    .body-safe-pb { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
-    @media (min-width: 768px) { .body-safe-pb { padding-bottom: 5rem; } }
-
-    /* =========================================================================
-       DESKTOP COMPACT DENSITY TOKENS (>= 1024px) — iOS / macOS HIG Proportions
-       Keeps Mobile (< 1024px) at 44px touch targets while letting Laptop/Desktop
-       see the full overall schedule & dashboard in one glance.
-       ========================================================================= */
-    @media (min-width: 1024px) {
-      body {
-        font-size: 13px;
-        line-height: 1.4;
-      }
-      .body-safe-pb {
-        padding-bottom: 3.5rem;
-      }
-      header h1#txt-app-title {
-        font-size: 1.15rem !important;
-        letter-spacing: -0.022em;
-      }
-      .folder-tab {
-        min-height: 32px;
-        padding: 4px 12px;
-        font-size: 0.8125rem;
-        gap: 6px;
-        border-radius: 8px;
-      }
-      .tab-icon-chip {
-        width: 20px;
-        height: 20px;
-        border-radius: 6px;
-      }
-      .easy-input {
-        min-height: 32px !important;
-        font-size: 0.8125rem !important;
-        border-radius: 8px !important;
-        padding-top: 3px !important;
-        padding-bottom: 3px !important;
-      }
-      header button,
-      main button,
-      #sticky-coverage-bar button {
-        min-height: 32px !important;
-        padding-top: 4px !important;
-        padding-bottom: 4px !important;
-        font-size: 0.78rem !important;
-      }
-      header [role="group"][aria-label="Undo and Redo"] {
-        height: 34px !important;
-      }
-      header [role="group"][aria-label="Undo and Redo"] button {
-        min-width: 32px !important;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
-      }
-      main.space-y-4,
-      main.space-y-5 {
-        --tw-space-y-reverse: 0;
-      }
-      main.space-y-4 > :not([hidden]) ~ :not([hidden]),
-      main.space-y-5 > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 0.625rem !important;
-      }
-      #easy-summary-box {
-        padding: 8px 14px !important;
-      }
-      #easy-summary-text {
-        font-size: 0.92rem !important;
-        margin-top: 0 !important;
-      }
-      #daily-kpi-grid > div,
-      #weekly-kpi-grid > div,
-      #forecast-kpi-grid > div,
-      #dash-kpi-grid > div {
-        padding: 9px 12px !important;
-      }
-      #daily-kpi-grid .text-2xl,
-      #weekly-kpi-grid .text-2xl,
-      #forecast-kpi-grid .text-2xl,
-      #dash-kpi-grid .text-2xl {
-        font-size: 1.2rem !important;
-        line-height: 1.2 !important;
-        margin-top: 2px !important;
-      }
-      #shift-editor-list {
-        padding: 10px !important;
-        gap: 8px !important;
-      }
-      #shift-editor-list article {
-        padding: 10px 12px !important;
-        border-radius: 14px !important;
-      }
-      #shift-editor-list article .mt-4 {
-        margin-top: 8px !important;
-      }
-      #shift-editor-list select,
-      #shift-editor-list input {
-        min-height: 30px !important;
-        font-size: 0.78rem !important;
-      }
-      #coverage-chart .h-6 {
-        height: 1.15rem !important;
-        font-size: 10px !important;
-      }
-      #weekly-table th,
-      #weekly-table td,
-      #forecast-table th,
-      #forecast-table td {
-        padding: 4px 6px !important;
-        font-size: 12px !important;
-      }
-      #weekly-table select,
-      #weekly-table input,
-      #forecast-table input {
-        min-height: 30px !important;
-        padding-top: 2px !important;
-        padding-bottom: 2px !important;
-        font-size: 12px !important;
-      }
-      #view-dashboard .h-\[250px\] {
-        height: 195px !important;
-      }
-      #view-dashboard .h-\[220px\] {
-        height: 175px !important;
-      }
-      #sticky-coverage-bar > div {
-        padding-top: 5px !important;
-        padding-bottom: 5px !important;
-      }
-    }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .no-print { display: none !important; }
+  body { background: #fff !important; font-size: 11px !important; }
+  .ios-card { box-shadow: none !important; border: 1px solid #d1d1d6 !important; }
+}

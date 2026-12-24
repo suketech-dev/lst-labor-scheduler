@@ -1,5 +1,5 @@
 /* ============================================================================
-   LST Labor Scheduler v3.1.1 — Ground-Up Apple iOS HIG Rebuild
+   LST Labor Scheduler v3.2.0 — Ground-Up Apple iOS HIG Rebuild
    Pure Hours, Productivity, Forecast Accuracy & Coverage WFM (Zero Cost/Wage)
    ============================================================================ */
 
@@ -223,7 +223,8 @@ function undo() {
   if (!undoStack.length) return;
   redoStack.push(clone(state));
   state = normalizeState(undoStack.pop());
-  saveState(); syncInputs(); renderAll(); updateUndoButtons();
+  saveState(); syncInputs(); initThemeAndOffline();
+  renderAll(); updateUndoButtons();
   showToast('Undone');
 }
 
@@ -722,8 +723,8 @@ function updateKpiHealthPill() {
   const score = document.getElementById('sidebar-kpi-score');
   const ring = document.getElementById('sidebar-kpi-ring');
   const hasRed = list.some(k => k.status === 'red');
-  const hex = hasRed ? '#ff3b30' : (greenCount === 5 ? '#22c55e' : '#f59e0b');
-  if (dot) dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${hasRed ? 'bg-[#ff3b30]' : (greenCount === 5 ? 'bg-[#22c55e]' : 'bg-[#f59e0b]')}`;
+  const hex = hasRed ? 'var(--danger)' : (greenCount === 5 ? 'var(--success)' : 'var(--warning)');
+  if (dot) dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${hasRed ? 'bg-[var(--danger)]' : (greenCount === 5 ? 'bg-[var(--success)]' : 'bg-[var(--warning)]')}`;
   if (score) score.textContent = `${greenCount}/5`;
   if (ring) {
     const circ = 97.4;
@@ -745,7 +746,7 @@ function renderDaily() {
   const pillsEl = document.getElementById('daily-day-pills');
   if (pillsEl) {
     pillsEl.innerHTML = DAY_LABELS[currentLang].map((d, i) => `
-      <button type="button" onclick="selectForecastDay(${i})" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${i === state.selectedDayIdx ? 'bg-[#007aff] text-white shadow-xs' : 'bg-[#f2f2f7] text-[#3c3c43] hover:bg-[#e5e5ea]'}">${d}</button>
+      <button type="button" onclick="selectForecastDay(${i})" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${i === state.selectedDayIdx ? 'bg-[var(--accent)] text-white shadow-xs' : 'bg-[var(--surface-2)] text-[var(--fg-2)] hover:bg-[var(--surface-hover)]'}">${d}</button>
     `).join('');
   }
 
@@ -755,7 +756,7 @@ function renderDaily() {
   const badgeDaily = document.getElementById('badge-daily');
   if (badgeDaily) {
     if (res.violations.length > 0) {
-      badgeDaily.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#ff3b30] text-white';
+      badgeDaily.className = 'px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--danger)] text-white';
       badgeDaily.textContent = String(res.violations.length);
     } else badgeDaily.className = 'hidden';
   }
@@ -766,16 +767,16 @@ function renderDaily() {
   if (dMeta) dMeta.textContent = `${state.config.storeName} • ${toHHMM(c.opStart)}–${toHHMM(c.opEnd)}`;
 
   // 5-Tile Sculpted iOS 18 KPI Hero Cards
-  const statusHex = (st) => st === 'green' ? '#22c55e' : (st === 'red' ? '#ff3b30' : '#f59e0b');
-  const statusPill = (st) => st === 'green' ? 'bg-[#eaf9ee] text-[#15803d]' : (st === 'red' ? 'bg-[#ffeceb] text-[#c81e1e]' : 'bg-[#fff4e5] text-[#b45309]');
+  const statusHex = (st) => st === 'green' ? 'var(--success)' : (st === 'red' ? 'var(--danger)' : 'var(--warning)');
+  const statusPill = (st) => st === 'green' ? 'bg-[var(--success-bg)] text-[var(--success-text)]' : (st === 'red' ? 'bg-[var(--danger-bg)] text-[var(--danger-text)]' : 'bg-[var(--warning-bg)] text-[var(--warning-text)]');
   const kpiGrid = document.getElementById('daily-kpi-grid');
   if (kpiGrid) {
     const ncPctRatio = c.ncBudgetPct > 0 ? Math.min(100, Math.round((res.ncPct / c.ncBudgetPct) * 100)) : 0;
     const iplhSt = res.actualIplh >= state.wfm.iplh * 0.97 ? 'green' : 'amber';
     const ncSt = res.ncPct <= c.ncBudgetPct ? 'green' : 'red';
     const tiles = [
-      { label: 'Target C.', val: `${res.targetC.toFixed(1)}h`, sub: `ADT ${state.wfm.adt} • IPTs ${state.wfm.ipts}`, accent: '#007aff', badge: 'Ideal', badgeCls: 'bg-[#eef5ff] text-[#007aff]' },
-      { label: 'Floor Hours', val: `${res.floorHrs.toFixed(1)}h`, sub: `Total Paid ${res.totalPaidHrs.toFixed(1)}h`, accent: '#5856d6', badge: `${state.shifts.length} shifts`, badgeCls: 'bg-[#f1f0ff] text-[#5856d6]' },
+      { label: 'Target C.', val: `${res.targetC.toFixed(1)}h`, sub: `ADT ${state.wfm.adt} • IPTs ${state.wfm.ipts}`, accent: 'var(--accent)', badge: 'Ideal', badgeCls: 'bg-[var(--accent-bg)] text-[var(--accent-text)]' },
+      { label: 'Floor Hours', val: `${res.floorHrs.toFixed(1)}h`, sub: `Total Paid ${res.totalPaidHrs.toFixed(1)}h`, accent: 'var(--indigo)', badge: `${state.shifts.length} shifts`, badgeCls: 'bg-[var(--indigo-bg)] text-[var(--indigo)]' },
       { label: 'Actual IPLH', val: res.actualIplh.toFixed(2), sub: `Target ≥ ${Number(state.wfm.iplh).toFixed(1)}`, accent: statusHex(iplhSt), badge: iplhSt === 'green' ? 'On Pace' : 'Below', badgeCls: statusPill(iplhSt) },
       { label: 'NC% Share', val: `${res.ncPct.toFixed(1)}%`, sub: `Budget ≤ ${c.ncBudgetPct.toFixed(1)}%`, accent: statusHex(ncSt), badge: ncSt === 'green' ? 'OK' : 'Over', badgeCls: statusPill(ncSt), bar: ncPctRatio },
       { label: 'VTI%', val: `${res.vtiPct > 0 ? '+' : ''}${res.vtiPct.toFixed(1)}%`, sub: `${res.vtiHrs >= 0 ? '+' : ''}${res.vtiHrs.toFixed(1)}h vs Target`, accent: statusHex(res.vtiStatus), badge: res.vtiStatus === 'green' ? 'Balanced' : (res.vtiHrs > 0 ? 'Over' : 'Short'), badgeCls: statusPill(res.vtiStatus) }
@@ -783,11 +784,11 @@ function renderDaily() {
     kpiGrid.innerHTML = tiles.map(k => `
       <div class="kpi-hero px-3.5 py-3" style="--kpi-accent:${k.accent}">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[11px] font-semibold text-[#6e727e]">${k.label}</span>
-          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${k.badgeCls}">${k.badge}</span>
+          <span class="text-[11px] font-semibold text-[var(--muted)]">${k.label}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${k.badgeCls}">${k.badge}</span>
         </div>
-        <div class="text-[22px] font-extrabold tracking-[-0.03em] text-[#111318] tabular-nums mt-1 leading-none">${k.val}</div>
-        <div class="text-[11px] font-medium text-[#6e727e] tabular-nums mt-1.5 truncate">${k.sub}</div>
+        <div class="text-[22px] font-extrabold tracking-[-0.03em] text-[var(--fg)] tabular-nums mt-1 leading-none">${k.val}</div>
+        <div class="text-[11px] font-medium text-[var(--muted)] tabular-nums mt-1.5 truncate">${k.sub}</div>
         ${k.bar !== undefined ? `<div class="mt-2 h-1.5 rounded-full bg-black/[0.06] overflow-hidden"><div class="h-full rounded-full" style="width:${k.bar}%;background:${k.accent}"></div></div>` : ''}
       </div>
     `).join('');
@@ -797,12 +798,12 @@ function renderDaily() {
   const statusEl = document.getElementById('daily-status-bar');
   if (statusEl) {
     if (res.violations.length === 0) {
-      statusEl.innerHTML = `<div class="rounded-xl bg-[#eaf9ee] border border-[#b9ebc6] px-3.5 py-2 text-xs font-semibold text-[#1b7f37] flex items-center justify-between">
+      statusEl.innerHTML = `<div class="rounded-xl bg-[var(--success-bg)] border border-[var(--success-border)] px-3.5 py-2 text-xs font-semibold text-[var(--success-text)] flex items-center justify-between">
         <span>✓ All daily coverage rules passed (Keyholder covered, 0 Peak collisions, Floor ≥ ${c.minFloorCount})</span>
         <span class="tabular-nums">${state.shifts.length} shifts</span>
       </div>`;
     } else {
-      statusEl.innerHTML = `<div class="rounded-xl bg-[#ffeceb] border border-[#ffc7c4] px-3.5 py-2 text-xs font-semibold text-[#c81e1e] flex flex-wrap items-center gap-2">
+      statusEl.innerHTML = `<div class="rounded-xl bg-[var(--danger-bg)] border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger-text)] flex flex-wrap items-center gap-2">
         <span>⚠ Attention:</span> ${res.violations.map(v => `<span class="px-2 py-0.5 rounded-full bg-white/80">${escapeHtml(v)}</span>`).join('')}
       </div>`;
     }
@@ -812,41 +813,41 @@ function renderDaily() {
   const ganttEl = document.getElementById('gantt-container');
   const ordered = getOrderedShifts();
   if (ganttEl) {
-    const hdr = res.slots.map(sl => `<th class="text-[10px] font-semibold text-center px-0.5 py-1 ${sl.isPeak ? 'bg-[#fff4e5] text-[#a84b00]' : 'text-[#6c6c70]'}">${sl.t % 60 === 0 ? String(sl.t / 60).padStart(2, '0') : ''}</th>`).join('');
+    const hdr = res.slots.map(sl => `<th class="text-[11px] font-semibold text-center px-0.5 py-1 ${sl.isPeak ? 'bg-[var(--warning-bg)] text-[var(--warning-text)]' : 'text-[var(--muted)]'}">${sl.t % 60 === 0 ? String(sl.t / 60).padStart(2, '0') : ''}</th>`).join('');
     const cntRow = res.slots.map(sl => {
       const low = sl.isOp && sl.flr < c.minFloorCount;
-      return `<td class="text-center text-[11px] font-bold tabular-nums py-1 ${low ? 'bg-[#ffeceb] text-[#c81e1e]' : (sl.isPeak ? 'bg-[#fff4e5]/60 text-[#1c1c1e]' : 'text-[#3c3c43]')}">${sl.flr}</td>`;
+      return `<td class="text-center text-[11px] font-bold tabular-nums py-1 ${low ? 'bg-[var(--danger-bg)] text-[var(--danger-text)]' : (sl.isPeak ? 'bg-[var(--warning-bg)] text-[var(--fg)]' : 'text-[var(--fg-2)]')}">${sl.flr}</td>`;
     }).join('');
     const rows = ordered.map(({ s }) => {
       const barClr = s.type === 'OPEN' ? 'gantt-open' : (s.type === 'MID' ? 'gantt-mid' : 'gantt-close');
-      const dotClr = s.type === 'OPEN' ? 'bg-[#0d9488]' : (s.type === 'MID' ? 'bg-[#d97706]' : 'bg-[#5856d6]');
+      const dotClr = s.type === 'OPEN' ? 'bg-[var(--teal)]' : (s.type === 'MID' ? 'bg-[var(--amber)]' : 'bg-[var(--indigo)]');
       const cells = res.slots.map(sl => {
-        if (sl.t < s.start || sl.t >= s.end) return `<td class="p-0.5 ${sl.isPeak ? 'bg-[#fff4e5]/45' : ''}"><div class="gantt-pill bg-[#eef0f6]/75"></div></td>`;
+        if (sl.t < s.start || sl.t >= s.end) return `<td class="p-0.5 ${sl.isPeak ? 'bg-[var(--warning-bg)]' : ''}"><div class="gantt-pill bg-[var(--surface-2)]"></div></td>`;
         const onBrk = s.breakStart !== null && sl.t >= s.breakStart && sl.t < s.breakStart + 60;
         const onNc = isInNc(s, sl.t);
-        if (onBrk) return `<td class="p-0.5"><div class="gantt-pill border border-dashed ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#0d9488]/60 bg-white text-[#0d9488]'}">BRK</div></td>`;
-        if (onNc) return `<td class="p-0.5"><div class="gantt-pill border ${sl.isPeak ? 'border-[#ff3b30] bg-[#ffeceb] text-[#c81e1e]' : 'border-[#f59e0b]/60 bg-[#fff4e5] text-[#b45309]'}">NC</div></td>`;
+        if (onBrk) return `<td class="p-0.5"><div class="gantt-pill border border-dashed ${sl.isPeak ? 'border-[var(--danger)] bg-[var(--danger-bg)] text-[var(--danger-text)]' : 'border-[var(--teal)] bg-white text-[var(--teal)]'}">BRK</div></td>`;
+        if (onNc) return `<td class="p-0.5"><div class="gantt-pill border ${sl.isPeak ? 'border-[var(--danger)] bg-[var(--danger-bg)] text-[var(--danger-text)]' : 'border-[var(--warning)] bg-[var(--warning-bg)] text-[var(--warning-text)]'}">NC</div></td>`;
         return `<td class="p-0.5"><div class="gantt-pill ${barClr}">FLR</div></td>`;
       }).join('');
-      return `<tr><td class="pr-2.5 py-1 text-xs font-bold text-[#111318] whitespace-nowrap"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${dotClr}"></span>${s.type} <span class="px-1.5 py-0.5 rounded-md bg-black/[0.05] text-[#3a3d46] text-[10px] font-bold">${s.role}</span>${s.locked ? '<span class="text-[#007aff]" title="Locked">●</span>' : ''}</span></td>${cells}</tr>`;
+      return `<tr><td class="pr-2.5 py-1 text-xs font-bold text-[var(--fg)] whitespace-nowrap"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${dotClr}"></span>${s.type} <span class="px-1.5 py-0.5 rounded-md bg-black/[0.05] text-[var(--fg-2)] text-[11px] font-bold">${s.role}</span>${s.locked ? '<span class="text-[var(--accent-text)]" title="Locked">●</span>' : ''}</span></td>${cells}</tr>`;
     }).join('');
-    ganttEl.innerHTML = `<table class="w-full min-w-[640px] border-collapse"><thead><tr><th class="text-left text-[11px] font-semibold text-[#6c6c70] pr-2">Staff</th>${hdr}</tr></thead><tbody>${rows}<tr class="border-t border-black/[0.08]"><td class="pr-2 py-1 text-[11px] font-bold text-[#6c6c70]">Floor Count</td>${cntRow}</tr></tbody></table>`;
+    ganttEl.innerHTML = `<table class="w-full min-w-[640px] border-collapse"><thead><tr><th class="text-left text-[11px] font-semibold text-[var(--muted)] pr-2">Staff</th>${hdr}</tr></thead><tbody>${rows}<tr class="border-t border-black/[0.08]"><td class="pr-2 py-1 text-[11px] font-bold text-[var(--muted)]">Floor Count</td>${cntRow}</tr></tbody></table>`;
   }
 
   // 2-Column Shift Cards (OPEN > MID > CLOSE)
   const listEl = document.getElementById('shift-editor-list');
   if (listEl) {
     listEl.innerHTML = ordered.map(({ s, idx }) => {
-      const accent = s.type === 'OPEN' ? 'bg-[#0f766e]' : (s.type === 'MID' ? 'bg-[#b45309]' : 'bg-[#5856d6]');
+      const accent = s.type === 'OPEN' ? 'bg-[var(--teal)]' : (s.type === 'MID' ? 'bg-[var(--amber)]' : 'bg-[var(--indigo)]');
       const paid = Math.max(0, (s.end - s.start) / 60 - (s.breakStart !== null ? 1 : 0));
       const ncs = (s.ncBlocks || []).map((b, nIdx) => `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fff4e5] border border-[#ffdba8] text-[11px] font-semibold text-[#a84b00] tabular-nums">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[11px] font-semibold text-[var(--warning-text)] tabular-nums">
           ${escapeHtml(b.label)} ${toHHMM(b.start)}–${toHHMM(b.end)}
-          <button type="button" onclick="removeNcBlock(${idx},${nIdx})" aria-label="Remove NC" class="ml-0.5 text-[#c81e1e] font-bold">×</button>
+          <button type="button" onclick="removeNcBlock(${idx},${nIdx})" aria-label="Remove NC" class="ml-0.5 text-[var(--danger-text)] font-bold">×</button>
         </span>
       `).join('');
       return `
-        <article class="ios-card ios-card-lift p-3.5 space-y-2.5 ${s.locked ? 'ring-1 ring-[#007aff]/40' : ''}">
+        <article class="ios-card ios-card-lift p-3.5 space-y-2.5 ${s.locked ? 'ring-1 ring-[var(--accent)]' : ''}">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="w-2 h-6 rounded-full ${accent}"></span>
@@ -856,33 +857,33 @@ function renderDaily() {
               <select aria-label="Role" onchange="updateShiftField(${idx},'role',this.value)" class="ios-input font-bold text-xs py-1">
                 ${ROLES.map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r}</option>`).join('')}
               </select>
-              <span class="px-2 py-0.5 rounded-full bg-black/[0.05] text-[#3a3d46] text-[11px] font-bold tabular-nums">${paid.toFixed(1)}h</span>
-              ${s.aiAssigned ? '<span class="px-1.5 py-0.5 rounded-md bg-[#eef5ff] text-[#0062cc] text-[10px] font-bold">AI</span>' : ''}
+              <span class="px-2 py-0.5 rounded-full bg-black/[0.05] text-[var(--fg-2)] text-[11px] font-bold tabular-nums">${paid.toFixed(1)}h</span>
+              ${s.aiAssigned ? '<span class="px-1.5 py-0.5 rounded-md bg-[var(--accent-bg)] text-[var(--accent-text)] text-[11px] font-bold">AI</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="toggleShiftLock(${idx})" aria-pressed="${s.locked}" title="${s.locked ? 'Unlock shift' : 'Lock shift for Optimizer'}" class="ios-btn text-[11px] px-2.5 min-h-[28px] ${s.locked ? 'ios-btn-primary' : 'ios-btn-secondary'}">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'}</svg>
                 <span>${s.locked ? 'Locked' : 'Lock'}</span>
               </button>
-              <button type="button" onclick="removeShift(${idx})" aria-label="Delete Shift" title="Remove shift" class="ios-btn ios-btn-secondary px-2 min-h-[28px] text-[#c81e1e] hover:bg-[#ffeceb]">
+              <button type="button" onclick="removeShift(${idx})" aria-label="Delete Shift" title="Remove shift" class="ios-btn ios-btn-secondary px-2 min-h-[28px] text-[var(--danger-text)] hover:bg-[var(--danger-bg)]">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
               </button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <label class="text-[11px] font-semibold text-[#6c6c70]">Start
+            <label class="text-[11px] font-semibold text-[var(--muted)]">Start
               <select onchange="updateShiftField(${idx},'start',this.value)" class="ios-input w-full mt-0.5 tabular-nums">${buildTimeOpts(s.start, false, c.workStart, c.workEnd - SLOT_SIZE)}</select>
             </label>
-            <label class="text-[11px] font-semibold text-[#6c6c70]">End
+            <label class="text-[11px] font-semibold text-[var(--muted)]">End
               <select onchange="updateShiftField(${idx},'end',this.value)" class="ios-input w-full mt-0.5 tabular-nums">${buildTimeOpts(s.end, false, c.workStart + SLOT_SIZE, c.workEnd)}</select>
             </label>
-            <label class="text-[11px] font-semibold text-[#6c6c70]">Break (1h)
+            <label class="text-[11px] font-semibold text-[var(--muted)]">Break (1h)
               <select onchange="updateShiftField(${idx},'breakStart',this.value)" class="ios-input w-full mt-0.5 tabular-nums">${buildTimeOpts(s.breakStart, true, s.start, Math.max(s.start, s.end - 60))}</select>
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/[0.06]">
-            ${ncs || '<span class="text-[11px] text-[#5a5f6d]">No NC blocks</span>'}
-            <button type="button" onclick="addNcBlock(${idx})" class="ml-auto text-[11px] font-semibold text-[#0062cc] hover:underline">+ Add NC</button>
+            ${ncs || '<span class="text-[11px] text-[var(--muted)]">No NC blocks</span>'}
+            <button type="button" onclick="addNcBlock(${idx})" class="ml-auto text-[11px] font-semibold text-[var(--accent-text)] hover:underline">+ Add NC</button>
           </div>
         </article>
       `;
@@ -901,31 +902,31 @@ function renderWeekly() {
   const badgeW = document.getElementById('badge-weekly');
   if (badgeW) {
     const cnt = guard.totalCount + khFail;
-    if (cnt > 0) { badgeW.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#ff9500] text-white'; badgeW.textContent = String(cnt); }
+    if (cnt > 0) { badgeW.className = 'px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--warning)] text-white'; badgeW.textContent = String(cnt); }
     else badgeW.className = 'hidden';
   }
 
   const kpiEl = document.getElementById('weekly-kpi-grid');
   if (kpiEl) {
     kpiEl.innerHTML = `
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Weekly Target C.</div><div class="text-xl font-bold tabular-nums mt-0.5">${weeklyTarget.toFixed(1)}h</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Scheduled Hours</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalScheduled.toFixed(1)}h</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Weekly VTI%</div><div class="text-xl font-bold tabular-nums mt-0.5 ${Math.abs(vtiPct) <= state.config.vtiTolerance ? 'text-[#1b7f37]' : 'text-[#a84b00]'}">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Guardrail Issues</div><div class="text-xl font-bold tabular-nums mt-0.5 ${guard.totalCount + khFail === 0 ? 'text-[#1b7f37]' : 'text-[#c81e1e]'}">${guard.totalCount + khFail}</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Weekly Target C.</div><div class="text-xl font-bold tabular-nums mt-0.5">${weeklyTarget.toFixed(1)}h</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Scheduled Hours</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalScheduled.toFixed(1)}h</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Weekly VTI%</div><div class="text-xl font-bold tabular-nums mt-0.5 ${Math.abs(vtiPct) <= state.config.vtiTolerance ? 'text-[var(--success-text)]' : 'text-[var(--warning-text)]'}">${vtiPct > 0 ? '+' : ''}${vtiPct.toFixed(1)}%</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Guardrail Issues</div><div class="text-xl font-bold tabular-nums mt-0.5 ${guard.totalCount + khFail === 0 ? 'text-[var(--success-text)]' : 'text-[var(--danger-text)]'}">${guard.totalCount + khFail}</div></div>
     `;
   }
 
   const gBanner = document.getElementById('weekly-guardrails-banner');
   if (gBanner) {
     if (guard.totalCount === 0) {
-      gBanner.innerHTML = `<div class="rounded-xl bg-[#eaf9ee] border border-[#b9ebc6] px-3.5 py-2 text-xs font-semibold text-[#1b7f37]">✓ Labor Rule Guardrails passed: 0 Rest issues, 0 Leave clashes, all staff have ≥ 1 day off.</div>`;
+      gBanner.innerHTML = `<div class="rounded-xl bg-[var(--success-bg)] border border-[var(--success-border)] px-3.5 py-2 text-xs font-semibold text-[var(--success-text)]">✓ Labor Rule Guardrails passed: 0 Rest issues, 0 Leave clashes, all staff have ≥ 1 day off.</div>`;
     } else {
-      gBanner.innerHTML = `<div class="rounded-xl bg-[#fff4e5] border border-[#ffdba8] px-3.5 py-2.5 text-xs font-semibold text-[#a84b00] flex flex-wrap items-center justify-between gap-2">
+      gBanner.innerHTML = `<div class="rounded-xl bg-[var(--warning-bg)] border border-[var(--warning-border)] px-3.5 py-2.5 text-xs font-semibold text-[var(--warning-text)] flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <span>⚠ Guardrails:</span>
           ${guard.restIssues.length ? `<span class="px-2 py-0.5 rounded-full bg-white">CLOSE→OPEN Rest: ${guard.restIssues.length}</span>` : ''}
           ${guard.noOffIssues.length ? `<span class="px-2 py-0.5 rounded-full bg-white">0 Day Off: ${guard.noOffIssues.length}</span>` : ''}
-          ${guard.unavailClashes.length ? `<span class="px-2 py-0.5 rounded-full bg-[#ffeceb] text-[#c81e1e]">Leave Clash: ${guard.unavailClashes.length}</span>` : ''}
+          ${guard.unavailClashes.length ? `<span class="px-2 py-0.5 rounded-full bg-[var(--danger-bg)] text-[var(--danger-text)]">Leave Clash: ${guard.unavailClashes.length}</span>` : ''}
           ${guard.overCapIssues.length ? `<span class="px-2 py-0.5 rounded-full bg-white">Over Max Hrs: ${guard.overCapIssues.length}</span>` : ''}
         </div>
         ${guard.unavailClashes.length ? '<button type="button" onclick="autoFixUnavailableClashes()" class="ios-btn ios-btn-primary text-xs min-h-[28px] py-1">Auto-Fix Clashes</button>' : ''}
@@ -936,10 +937,10 @@ function renderWeekly() {
   // Leave matrix
   const lm = document.getElementById('leave-matrix');
   if (lm) {
-    lm.innerHTML = `<table class="w-full text-xs border-collapse"><thead><tr><th class="text-left p-1.5 text-[#6c6c70]">Staff</th>${DAY_LABELS[currentLang].map(d => `<th class="p-1.5 text-center text-[#6c6c70]">${d}</th>`).join('')}</tr></thead><tbody>
+    lm.innerHTML = `<table class="w-full text-xs border-collapse"><thead><tr><th class="text-left p-1.5 text-[var(--muted)]">Staff</th>${DAY_LABELS[currentLang].map(d => `<th class="p-1.5 text-center text-[var(--muted)]">${d}</th>`).join('')}</tr></thead><tbody>
       ${state.employees.map(emp => {
         const u = state.weeklyUnavailable[emp.id] || Array(7).fill(false);
-        return `<tr class="border-t border-black/[0.06]"><td class="p-1.5 font-semibold">${escapeHtml(emp.name)}</td>${u.map((isOff, d) => `<td class="p-1 text-center"><button type="button" onclick="toggleUnavailable('${escapeHtml(emp.id)}',${d})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isOff ? 'bg-[#ff3b30] text-white' : 'bg-[#f2f2f7] text-[#6c6c70]'}">${isOff ? 'Leave' : 'Avail'}</button></td>`).join('')}</tr>`;
+        return `<tr class="border-t border-black/[0.06]"><td class="p-1.5 font-semibold">${escapeHtml(emp.name)}</td>${u.map((isOff, d) => `<td class="p-1 text-center"><button type="button" onclick="toggleUnavailable('${escapeHtml(emp.id)}',${d})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isOff ? 'bg-[var(--danger)] text-white' : 'bg-[var(--surface-2)] text-[var(--muted)]'}">${isOff ? 'Leave' : 'Avail'}</button></td>`).join('')}</tr>`;
       }).join('')}
     </tbody></table>`;
   }
@@ -950,7 +951,7 @@ function renderWeekly() {
   const cntEl = document.getElementById('weekly-table-count');
   if (cntEl) cntEl.textContent = `${visibleEmps.length} / ${state.employees.length} staff`;
 
-  const codePill = (v) => v === 'OPEN' ? 'bg-[#0f766e] text-white border-[#0f766e]' : (v === 'MID' ? 'bg-[#b45309] text-white border-[#b45309]' : (v === 'CLOSE' ? 'bg-[#5856d6] text-white border-[#5856d6]' : (v === 'PART' ? 'bg-[#eef5ff] text-[#007aff] border-[#007aff]/40' : 'bg-[#f2f2f7] text-[#6c6c70] border-black/[0.08]')));
+  const codePill = (v) => v === 'OPEN' ? 'bg-[var(--teal)] text-white border-[var(--teal)]' : (v === 'MID' ? 'bg-[var(--amber)] text-white border-[var(--amber)]' : (v === 'CLOSE' ? 'bg-[var(--indigo)] text-white border-[var(--indigo)]' : (v === 'PART' ? 'bg-[var(--accent-bg)] text-[var(--accent-text)] border-[var(--accent-border)]' : 'bg-[var(--surface-2)] text-[var(--muted)] border-black/[0.08]')));
   if (tbl) {
     const body = visibleEmps.map(({ e: emp, i: idx }, vRow) => {
       const plan = state.weeklyRoster[emp.id] || Array(7).fill('OFF');
@@ -958,7 +959,7 @@ function renderWeekly() {
       const over = hrs > emp.maxWeeklyHrs;
       const cells = plan.map((v, dIdx) => {
         const cf = guard.cellFlags[`${emp.id}:${dIdx}`];
-        const ring = cf && cf.unavail ? ' ring-2 ring-[#ff3b30]' : (cf && cf.rest ? ' ring-2 ring-[#ff9500]' : '');
+        const ring = cf && cf.unavail ? ' ring-2 ring-[var(--danger)]' : (cf && cf.rest ? ' ring-2 ring-[var(--warning)]' : '');
         return `<td class="p-1 border-b border-black/[0.06]"><select data-wrow="${vRow}" data-wcol="${dIdx}" aria-label="${escapeHtml(emp.name)} ${dayLabel(dIdx)}" onkeydown="handleWeeklyCellKey(event,'${escapeHtml(emp.id)}',${dIdx},${vRow})" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${dIdx},this.value)" class="w-full min-h-[32px] px-2 rounded-lg border text-xs font-bold ${codePill(v)}${ring}">${WEEKLY_CODES.map(c => `<option value="${c}" ${v === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td>`;
       }).join('');
       return `<tr>
@@ -970,25 +971,25 @@ function renderWeekly() {
         </td>
         <td class="p-1 border-b border-black/[0.06] text-center"><input type="number" min="8" max="60" value="${emp.maxWeeklyHrs}" onchange="updateEmployee(${idx},'maxWeeklyHrs',Math.max(8,Math.min(60,Number(this.value)||40)))" class="ios-input w-14 text-center font-bold tabular-nums text-xs" /></td>
         ${cells}
-        <td class="p-1.5 border-b border-black/[0.06] text-center tabular-nums text-xs font-bold ${over ? 'text-[#c81e1e]' : 'text-[#1c1c1e]'}">${hrs}h${over ? ' ⚠' : ''}</td>
-        <td class="p-1 border-b border-black/[0.06] text-center no-print"><button type="button" onclick="removeEmployee(${idx})" class="text-xs font-semibold text-[#c81e1e] hover:underline">Del</button></td>
+        <td class="p-1.5 border-b border-black/[0.06] text-center tabular-nums text-xs font-bold ${over ? 'text-[var(--danger-text)]' : 'text-[var(--fg)]'}">${hrs}h${over ? ' ⚠' : ''}</td>
+        <td class="p-1 border-b border-black/[0.06] text-center no-print"><button type="button" onclick="removeEmployee(${idx})" class="text-xs font-semibold text-[var(--danger-text)] hover:underline">Del</button></td>
       </tr>`;
     }).join('');
     tbl.innerHTML = `
-      <thead><tr class="bg-[#f9f9fb] text-[11px] font-bold text-[#6c6c70] border-b border-black/[0.08]">
+      <thead><tr class="bg-[var(--surface-2)] text-[11px] font-bold text-[var(--muted)] border-b border-black/[0.08]">
         <th class="p-2">Staff</th><th class="p-2 text-center">Max</th>${DAY_LABELS[currentLang].map(d => `<th class="p-2 text-center">${d}</th>`).join('')}<th class="p-2 text-center">Total</th><th class="p-2 text-center no-print">Action</th>
       </tr></thead>
       <tbody>${body}</tbody>
-      <tfoot class="bg-[#f9f9fb] text-xs font-bold">
+      <tfoot class="bg-[var(--surface-2)] text-xs font-bold">
         <tr class="border-t border-black/[0.08]">
-          <td colspan="2" class="p-2 text-right text-[#6c6c70]">Headcount</td>
-          ${dayStats.map(ds => `<td class="p-2 text-center tabular-nums ${ds.headcount < state.config.manpowerDaily ? 'text-[#c81e1e]' : 'text-[#1c1c1e]'}">${ds.headcount}</td>`).join('')}
+          <td colspan="2" class="p-2 text-right text-[var(--muted)]">Headcount</td>
+          ${dayStats.map(ds => `<td class="p-2 text-center tabular-nums ${ds.headcount < state.config.manpowerDaily ? 'text-[var(--danger-text)]' : 'text-[var(--fg)]'}">${ds.headcount}</td>`).join('')}
           <td colspan="2" class="p-2 text-center tabular-nums">${totalScheduled}h</td>
         </tr>
         <tr class="border-t border-black/[0.06] text-[11px]">
-          <td colspan="2" class="p-1.5 text-right text-[#6c6c70]">Keyholder (O/C)</td>
-          ${dayStats.map(ds => `<td class="p-1.5 text-center ${ds.hasOpenKh && ds.hasCloseKh ? 'text-[#1b7f37]' : 'text-[#c81e1e] bg-[#ffeceb]'}">${ds.hasOpenKh ? '✓' : '✕'}/${ds.hasCloseKh ? '✓' : '✕'}</td>`).join('')}
-          <td colspan="2" class="p-1.5 text-center text-[#6c6c70]">ASM / SSV</td>
+          <td colspan="2" class="p-1.5 text-right text-[var(--muted)]">Keyholder (O/C)</td>
+          ${dayStats.map(ds => `<td class="p-1.5 text-center ${ds.hasOpenKh && ds.hasCloseKh ? 'text-[var(--success-text)]' : 'text-[var(--danger-text)] bg-[var(--danger-bg)]'}">${ds.hasOpenKh ? '✓' : '✕'}/${ds.hasCloseKh ? '✓' : '✕'}</td>`).join('')}
+          <td colspan="2" class="p-1.5 text-center text-[var(--muted)]">ASM / SSV</td>
         </tr>
       </tfoot>
     `;
@@ -1004,7 +1005,7 @@ function renderWeekly() {
   if (dayStrip) {
     dayStrip.classList.toggle('hidden', mobileWeeklyMode !== 'day');
     dayStrip.innerHTML = DAY_LABELS[currentLang].map((d, i) => `
-      <button type="button" onclick="mobileSelectedDay=${i};renderWeekly()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${i === mobileSelectedDay ? 'bg-[#007aff] text-white' : 'bg-white text-[#3c3c43] border border-black/[0.08]'}">${d} (${dayStats[i].headcount})</button>
+      <button type="button" onclick="mobileSelectedDay=${i};renderWeekly()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${i === mobileSelectedDay ? 'bg-[var(--accent)] text-white' : 'bg-white text-[var(--fg-2)] border border-black/[0.08]'}">${d} (${dayStats[i].headcount})</button>
     `).join('');
   }
   const mList = document.getElementById('mobile-cards-list');
@@ -1013,7 +1014,7 @@ function renderWeekly() {
       mList.innerHTML = visibleEmps.map(({ e: emp }) => {
         const code = (state.weeklyRoster[emp.id] || [])[mobileSelectedDay] || 'OFF';
         return `<div class="ios-card p-3 flex items-center justify-between gap-2">
-          <div><div class="text-sm font-bold text-[#1c1c1e]">${escapeHtml(emp.name)}</div><div class="text-xs text-[#6c6c70]">${emp.role} • Max ${emp.maxWeeklyHrs}h</div></div>
+          <div><div class="text-sm font-bold text-[var(--fg)]">${escapeHtml(emp.name)}</div><div class="text-xs text-[var(--muted)]">${emp.role} • Max ${emp.maxWeeklyHrs}h</div></div>
           <select aria-label="${escapeHtml(emp.name)}" onchange="updateWeeklyCell('${escapeHtml(emp.id)}',${mobileSelectedDay},this.value)" class="min-h-[40px] px-3 rounded-xl border text-xs font-bold ${codePill(code)}">${WEEKLY_CODES.map(c => `<option value="${c}" ${code === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
         </div>`;
       }).join('');
@@ -1023,7 +1024,7 @@ function renderWeekly() {
       mList.innerHTML = DAY_LABELS[currentLang].map((d, i) => {
         const code = plan[i] || 'OFF';
         return `<div class="ios-card p-3 flex items-center justify-between">
-          <span class="text-sm font-bold text-[#1c1c1e]">${d}</span>
+          <span class="text-sm font-bold text-[var(--fg)]">${d}</span>
           <span class="px-3 py-1 rounded-full text-xs font-bold border ${codePill(code)}">${code} (${getShiftHrsByType(code)}h)</span>
         </div>`;
       }).join('');
@@ -1040,17 +1041,17 @@ function renderForecast() {
   const kEl = document.getElementById('forecast-kpi-grid');
   if (kEl) {
     kEl.innerHTML = `
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Weekly Target C.</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalTarget.toFixed(1)}h</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Weekly Forecast ADT</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalAdt.toLocaleString()}</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">Avg Forecast Accuracy</div><div class="text-xl font-bold tabular-nums mt-0.5 ${avgFa !== null && avgFa >= 90 ? 'text-[#1b7f37]' : 'text-[#a84b00]'}">${avgFa === null ? '—' : avgFa.toFixed(1) + '%'}</div></div>
-      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[#6c6c70]">NC% Budget</div><div class="text-xl font-bold tabular-nums mt-0.5">${state.config.ncBudgetPct.toFixed(1)}%</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Weekly Target C.</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalTarget.toFixed(1)}h</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Weekly Forecast ADT</div><div class="text-xl font-bold tabular-nums mt-0.5">${totalAdt.toLocaleString()}</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">Avg Forecast Accuracy</div><div class="text-xl font-bold tabular-nums mt-0.5 ${avgFa !== null && avgFa >= 90 ? 'text-[var(--success-text)]' : 'text-[var(--warning-text)]'}">${avgFa === null ? '—' : avgFa.toFixed(1) + '%'}</div></div>
+      <div class="ios-card px-3.5 py-2.5"><div class="text-[11px] font-semibold text-[var(--muted)]">NC% Budget</div><div class="text-xl font-bold tabular-nums mt-0.5">${state.config.ncBudgetPct.toFixed(1)}%</div></div>
     `;
   }
 
   const tbl = document.getElementById('forecast-table');
   if (tbl) {
     tbl.innerHTML = `
-      <thead><tr class="bg-[#f9f9fb] text-[11px] font-bold text-[#6c6c70] border-b border-black/[0.08]">
+      <thead><tr class="bg-[var(--surface-2)] text-[11px] font-bold text-[var(--muted)] border-b border-black/[0.08]">
         <th class="p-2">Day</th><th class="p-2">Forecast ADT</th><th class="p-2">Actual ADT</th><th class="p-2">IPTs</th><th class="p-2">IPLH Target</th><th class="p-2">Target C.</th><th class="p-2">FA%</th>
       </tr></thead>
       <tbody>${state.dailyForecast.map((d, i) => {
@@ -1061,8 +1062,8 @@ function renderForecast() {
           <td class="p-1.5"><input type="number" min="0" placeholder="—" value="${d.actualAdt ?? ''}" onchange="updateForecastCell(${i},'actualAdt',this.value)" class="ios-input w-20 text-center tabular-nums" /></td>
           <td class="p-1.5"><input type="number" min="0.1" step="0.05" value="${d.ipts}" onchange="updateForecastCell(${i},'ipts',this.value)" class="ios-input w-20 text-center tabular-nums" /></td>
           <td class="p-1.5"><input type="number" min="0.1" step="0.1" value="${d.iplh}" onchange="updateForecastCell(${i},'iplh',this.value)" class="ios-input w-20 text-center tabular-nums" /></td>
-          <td class="p-2 font-bold text-xs tabular-nums text-[#007aff]">${d.targetC.toFixed(1)}h</td>
-          <td class="p-2 text-xs font-bold tabular-nums ${fa === null ? 'text-[#5a5f6d]' : (fa >= 90 ? 'text-[#1b7f37]' : 'text-[#a84b00]')}">${fa === null ? '—' : fa.toFixed(1) + '%'}</td>
+          <td class="p-2 font-bold text-xs tabular-nums text-[var(--accent-text)]">${d.targetC.toFixed(1)}h</td>
+          <td class="p-2 text-xs font-bold tabular-nums ${fa === null ? 'text-[var(--muted)]' : (fa >= 90 ? 'text-[var(--success-text)]' : 'text-[var(--warning-text)]')}">${fa === null ? '—' : fa.toFixed(1) + '%'}</td>
         </tr>`;
       }).join('')}</tbody>
     `;
@@ -1082,16 +1083,16 @@ function renderDashboard() {
 
   // 5-KPI Store Health Scorecard
   const { list } = evaluateFiveKpis();
-  const pillStyle = (st) => st === 'green' ? 'bg-[#eaf9ee] text-[#1b7f37]' : (st === 'red' ? 'bg-[#ffeceb] text-[#c81e1e]' : 'bg-[#fff4e5] text-[#a84b00]');
+  const pillStyle = (st) => st === 'green' ? 'bg-[var(--success-bg)] text-[var(--success-text)]' : (st === 'red' ? 'bg-[var(--danger-bg)] text-[var(--danger-text)]' : 'bg-[var(--warning-bg)] text-[var(--warning-text)]');
   scEl.innerHTML = list.map(k => `
-    <div class="rounded-2xl bg-[#f9f9fb] border border-black/[0.06] p-3 space-y-1">
+    <div class="rounded-2xl bg-[var(--surface-2)] border border-black/[0.06] p-3 space-y-1">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-[#1c1c1e]">${k.id}</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${pillStyle(k.status)}">${k.status}</span>
+        <span class="text-xs font-bold text-[var(--fg)]">${k.id}</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${pillStyle(k.status)}">${k.status}</span>
       </div>
-      <div class="text-xl font-bold tabular-nums text-[#1c1c1e]">${k.val}</div>
-      <div class="text-[11px] font-semibold text-[#6c6c70]">Target: ${k.target}</div>
-      <div class="text-[11px] text-[#3c3c43] leading-snug pt-0.5">${escapeHtml(k.tip)}</div>
+      <div class="text-xl font-bold tabular-nums text-[var(--fg)]">${k.val}</div>
+      <div class="text-[11px] font-semibold text-[var(--muted)]">Target: ${k.target}</div>
+      <div class="text-[11px] text-[var(--fg-2)] leading-snug pt-0.5">${escapeHtml(k.tip)}</div>
     </div>
   `).join('');
 
@@ -1128,7 +1129,7 @@ function renderDashboard() {
   });
 
   tblEl.innerHTML = `<table class="w-full text-xs border-collapse">
-    <thead><tr class="bg-[#f9f9fb] text-[#6c6c70] font-bold border-b border-black/[0.08]">
+    <thead><tr class="bg-[var(--surface-2)] text-[var(--muted)] font-bold border-b border-black/[0.08]">
       <th class="p-2 cursor-pointer" onclick="sortDashboardTable('name')">Staff</th>
       <th class="p-2">Role</th>
       <th class="p-2">Shifts</th>
@@ -1138,12 +1139,12 @@ function renderDashboard() {
     </tr></thead>
     <tbody>${sorted.map(r => `
       <tr class="border-b border-black/[0.06]">
-        <td class="p-2 font-bold text-[#1c1c1e]">${escapeHtml(r.name)}</td>
-        <td class="p-2 font-semibold text-[#6c6c70]">${r.role}</td>
-        <td class="p-2">${['OPEN', 'MID', 'CLOSE', 'PART'].filter(k => r.counts[k] > 0).map(k => `<span class="inline-block px-1.5 py-0.5 rounded bg-[#f2f2f7] font-bold mr-1">${k}:${r.counts[k]}</span>`).join('') || '—'}</td>
+        <td class="p-2 font-bold text-[var(--fg)]">${escapeHtml(r.name)}</td>
+        <td class="p-2 font-semibold text-[var(--muted)]">${r.role}</td>
+        <td class="p-2">${['OPEN', 'MID', 'CLOSE', 'PART'].filter(k => r.counts[k] > 0).map(k => `<span class="inline-block px-1.5 py-0.5 rounded bg-[var(--surface-2)] font-bold mr-1">${k}:${r.counts[k]}</span>`).join('') || '—'}</td>
         <td class="p-2 font-bold tabular-nums">${r.scheduledHrs}h / ${r.maxHrs}h</td>
         <td class="p-2 font-bold tabular-nums">${r.utilPct}%</td>
-        <td class="p-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Over' ? 'bg-[#ffeceb] text-[#c81e1e]' : (r.status === 'Under' ? 'bg-[#fff4e5] text-[#a84b00]' : 'bg-[#eaf9ee] text-[#1b7f37]')}">${r.status}</span></td>
+        <td class="p-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${r.status === 'Over' ? 'bg-[var(--danger-bg)] text-[var(--danger-text)]' : (r.status === 'Under' ? 'bg-[var(--warning-bg)] text-[var(--warning-text)]' : 'bg-[var(--success-bg)] text-[var(--success-text)]')}">${r.status}</span></td>
       </tr>
     `).join('')}</tbody>
   </table>`;
@@ -1163,11 +1164,11 @@ function renderDashboard() {
       data: {
         labels,
         datasets: [
-          { label: 'OPEN', data: dailyByType.OPEN, backgroundColor: '#0f766e', borderRadius: 4, stack: 's' },
-          { label: 'MID', data: dailyByType.MID, backgroundColor: '#b45309', borderRadius: 4, stack: 's' },
-          { label: 'CLOSE', data: dailyByType.CLOSE, backgroundColor: '#5856d6', borderRadius: 4, stack: 's' },
-          { label: 'PART', data: dailyByType.PART, backgroundColor: '#007aff', borderRadius: 4, stack: 's' },
-          { label: 'Target C.', data: targetSeries, type: 'line', borderColor: '#1c1c1e', borderWidth: 2, tension: 0.3, pointRadius: 3 }
+          { label: 'OPEN', data: dailyByType.OPEN, backgroundColor: cssVar('--teal'), borderRadius: 4, stack: 's' },
+          { label: 'MID', data: dailyByType.MID, backgroundColor: cssVar('--amber'), borderRadius: 4, stack: 's' },
+          { label: 'CLOSE', data: dailyByType.CLOSE, backgroundColor: cssVar('--indigo'), borderRadius: 4, stack: 's' },
+          { label: 'PART', data: dailyByType.PART, backgroundColor: cssVar('--accent'), borderRadius: 4, stack: 's' },
+          { label: 'Target C.', data: targetSeries, type: 'line', borderColor: cssVar('--fg'), borderWidth: 2, tension: 0.3, pointRadius: 3 }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
@@ -1175,14 +1176,14 @@ function renderDashboard() {
     const mixTotals = ['OPEN', 'MID', 'CLOSE', 'PART'].map(k => dailyByType[k].reduce((a, b) => a + b, 0));
     drawChart('chart-shift-mix', {
       type: 'doughnut',
-      data: { labels: ['OPEN', 'MID', 'CLOSE', 'PART'], datasets: [{ data: mixTotals, backgroundColor: ['#0f766e', '#b45309', '#5856d6', '#007aff'], borderWidth: 0 }] },
+      data: { labels: ['OPEN', 'MID', 'CLOSE', 'PART'], datasets: [{ data: mixTotals, backgroundColor: [cssVar('--teal'), cssVar('--amber'), cssVar('--indigo'), cssVar('--accent')], borderWidth: 0 }] },
       options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
     });
     drawChart('chart-staff-util', {
       type: 'bar',
       data: {
         labels: rows.map(r => r.name),
-        datasets: [{ label: 'Utilization %', data: rows.map(r => r.utilPct), backgroundColor: rows.map(r => r.utilPct > 100 ? '#ff3b30' : '#007aff'), borderRadius: 6 }]
+        datasets: [{ label: 'Utilization %', data: rows.map(r => r.utilPct), backgroundColor: rows.map(r => r.utilPct > 100 ? cssVar('--danger') : cssVar('--accent')), borderRadius: 6 }]
       },
       options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 130 } } }
     });
@@ -1230,7 +1231,16 @@ function getActiveModal() {
   }
   return null;
 }
+function setBackgroundInert(locked) {
+  const shell = document.getElementById('app-shell');
+  if (!shell) return;
+  shell.inert = !!locked;
+  if (locked && typeof shell.setAttribute === 'function') shell.setAttribute('aria-hidden', 'true');
+  else if (!locked && typeof shell.removeAttribute === 'function') shell.removeAttribute('aria-hidden');
+}
+
 function trapFocusInModal(modalEl) {
+  setBackgroundInert(true);
   if (document.activeElement && document.activeElement !== document.body) lastFocusedBeforeModal = document.activeElement;
   if (modalEl && typeof modalEl.querySelector === 'function') {
     const f = modalEl.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled])');
@@ -1238,6 +1248,7 @@ function trapFocusInModal(modalEl) {
   }
 }
 function releaseModalFocus() {
+  setBackgroundInert(false);
   const prev = lastFocusedBeforeModal; lastFocusedBeforeModal = null;
   if (prev && typeof prev.focus === 'function') prev.focus();
 }
@@ -1276,11 +1287,11 @@ function updateCloudPill() {
   const lbl = document.getElementById('cloud-sync-label');
   const d1 = document.getElementById('cloud-sync-dot'), d2 = document.getElementById('mobile-sync-dot');
   const map = {
-    local: ['Local Only', 'bg-[#8e8e93]'],
-    synced: ['Synced', 'bg-[#34c759]'],
-    syncing: ['Syncing…', 'bg-[#007aff]'],
-    offline: ['Offline', 'bg-[#ff9500]'],
-    conflict: ['Conflict', 'bg-[#ff3b30]']
+    local: ['Local Only', 'bg-[var(--muted)]'],
+    synced: ['Synced', 'bg-[var(--success)]'],
+    syncing: ['Syncing…', 'bg-[var(--accent)]'],
+    offline: ['Offline', 'bg-[var(--warning)]'],
+    conflict: ['Conflict', 'bg-[var(--danger)]']
   };
   const [text, clr] = map[cloudStatus] || map.local;
   if (lbl) lbl.textContent = text;
@@ -1369,16 +1380,16 @@ async function openOptimizeModal() {
   const lockedCount = state.shifts.filter(s => s.locked).length;
 
   if (baEl) {
-    baEl.innerHTML = `<div class="rounded-xl bg-[#f2f2f7] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    baEl.innerHTML = `<div class="rounded-xl bg-[var(--surface-2)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div><strong>Current Plan:</strong> Floor <strong class="tabular-nums">${before.floorHrs.toFixed(1)}h</strong> • VTI <strong class="tabular-nums">${before.vtiPct > 0 ? '+' : ''}${before.vtiPct.toFixed(1)}%</strong> • NC <strong class="tabular-nums">${before.ncHrs.toFixed(1)}h</strong></div>
-      <span class="px-2 py-0.5 rounded-full bg-white font-bold text-[#007aff]">Locked: ${lockedCount}/${state.shifts.length}</span>
+      <span class="px-2 py-0.5 rounded-full bg-white font-bold text-[var(--accent-text)]">Locked: ${lockedCount}/${state.shifts.length}</span>
     </div>`;
   }
   if (!m || !listEl || !engEl) return autoBalanceVTI();
   m.classList.remove('hidden');
   trapFocusInModal(m);
   engEl.textContent = 'Calculating 3 schedule options…';
-  listEl.innerHTML = '<div class="p-4 text-center text-xs text-[#6c6c70]">Running optimizer…</div>';
+  listEl.innerHTML = '<div class="p-4 text-center text-xs text-[var(--muted)]">Running optimizer…</div>';
 
   try {
     const headers = { 'Content-Type': 'application/json' };
@@ -1394,21 +1405,21 @@ async function openOptimizeModal() {
     listEl.innerHTML = latestOptimizeOptions.map((o, i) => {
       const mt = o.metrics || {};
       const vti = Number(mt.vtiPct || 0);
-      const badge = Math.abs(vti) <= state.config.vtiTolerance ? 'bg-[#eaf9ee] text-[#1b7f37]' : 'bg-[#fff4e5] text-[#a84b00]';
-      return `<div class="rounded-2xl border border-black/[0.08] bg-[#f9f9fb] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      const badge = Math.abs(vti) <= state.config.vtiTolerance ? 'bg-[var(--success-bg)] text-[var(--success-text)]' : 'bg-[var(--warning-bg)] text-[var(--warning-text)]';
+      return `<div class="rounded-2xl border border-black/[0.08] bg-[var(--surface-2)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="space-y-1">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#1c1c1e]">${escapeHtml(o.label)}</span>
+            <span class="text-xs font-bold text-[var(--fg)]">${escapeHtml(o.label)}</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">After VTI ${vti > 0 ? '+' : ''}${vti.toFixed(1)}%</span>
           </div>
-          <div class="text-[11px] text-[#6c6c70]">Floor ${Number(mt.floorHrs || 0).toFixed(1)}h • NC ${Number(mt.ncHrs || 0).toFixed(1)}h • Peak collisions: ${mt.peakViolations || 0}</div>
+          <div class="text-[11px] text-[var(--muted)]">Floor ${Number(mt.floorHrs || 0).toFixed(1)}h • NC ${Number(mt.ncHrs || 0).toFixed(1)}h • Peak collisions: ${mt.peakViolations || 0}</div>
         </div>
         <button type="button" onclick="applyOptimizeOption(${i})" class="ios-btn ios-btn-primary text-xs">Apply</button>
       </div>`;
     }).join('');
   } catch (_e) {
     engEl.textContent = 'Offline preview — use Local Auto-Balance below';
-    listEl.innerHTML = '<div class="p-3 rounded-xl bg-[#f2f2f7] text-xs text-[#6c6c70]">Live /api/optimize is available when deployed on Vercel. Click <strong>Local Auto-Balance</strong> to optimize directly in-browser.</div>';
+    listEl.innerHTML = '<div class="p-3 rounded-xl bg-[var(--surface-2)] text-xs text-[var(--muted)]">Live /api/optimize is available when deployed on Vercel. Click <strong>Local Auto-Balance</strong> to optimize directly in-browser.</div>';
   }
 }
 
@@ -1502,4 +1513,58 @@ renderAll();
 updateUndoButtons();
 if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof window !== 'undefined' && window.location && window.location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+
+// ==================== SEMANTIC THEME & OFFLINE MONITOR (v3.2.0) ====================
+function cssVar(name) {
+  if (typeof document === 'undefined' || !document.documentElement) return '';
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function applyTheme(theme) {
+  if (typeof document === 'undefined') return;
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('lst_theme', t); } catch (_) {}
+  const sunSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+  const moonSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  ['theme-toggle-btn', 'mobile-theme-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = t === 'dark' ? sunSvg : moonSvg;
+      el.setAttribute('aria-pressed', String(t === 'dark'));
+    }
+  });
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+  if (typeof renderDashboard === 'function' && currentTab === 'dashboard') renderDashboard();
+}
+
+function updateOfflineUI(userRetry) {
+  if (typeof navigator === 'undefined' || typeof document === 'undefined') return;
+  const offline = navigator.onLine === false;
+  const banner = document.getElementById('offline-banner');
+  if (banner) banner.classList.toggle('hidden', !offline);
+  if (userRetry && !offline && typeof showToast === 'function') {
+    showToast('Back online', 'success');
+  }
+}
+
+function initThemeAndOffline() {
+  let saved = 'light';
+  try {
+    const s = localStorage.getItem('lst_theme');
+    if (s === 'dark' || s === 'light') saved = s;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
+  } catch (_) {}
+  applyTheme(saved);
+  updateOfflineUI(false);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => updateOfflineUI(true));
+    window.addEventListener('offline', () => updateOfflineUI(false));
+  }
 }

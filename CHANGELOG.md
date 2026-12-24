@@ -7,6 +7,13 @@
 - Made 5th Forecast KPI (`NC%`) span cleanly (`col-span-2 lg:col-span-1`) and tightened Step 3 legend wrapping.
 - Bumped Service Worker cache to `lst-scheduler-v1-2-5`.
 
+## [3.2.0] - 2026-12-24
+### Semantic Design Token Architecture & 5-Point UI Checklist Compliance
+- **Zero Hardcoded Hex in Components**: Migrated 100% of color classes and Chart.js palettes in `index.html` and `src/js/app.js` to 3-level surface & semantic CSS tokens (`--bg`, `--surface`, `--surface-2`, `--fg`, `--muted`, `--border`, `--accent`, `--success`, `--warning`, `--danger`).
+- **Native Light & Dark Mode Toggle**: Added `[data-theme="dark"]` palette with high-contrast `--muted` (`#9da4b4`) and `1px` surface borders, persisted in `localStorage` with instant Chart.js re-theming.
+- **5 Interactive States & Modal `inert` Lock**: Added live `online`/`offline` network monitor with non-blocking Offline Banner + Retry button, and automatic `inert` + `aria-hidden` background lock when any modal opens.
+- **360px Mobile Safety & 4-Level Type Floor**: Enforced `overflow-x: clip`, strictly 3 actions in Mobile Top Bar (Theme, Sync, CSV), `>= 44px` touch targets, and `>= 11px` minimum caption size across all views.
+
 ## [3.1.1] - 2026-12-24
 ### Design Critique & WCAG 2.1 AA Patch
 - **2-Tier Control Toolbar**: Separated Day Picker + Action CTAs (Row 1) from WFM Driver Inputs + highlighted `Target C.` badge + live formula cue (Row 2) with a hairline divider for faster visual scanning.
